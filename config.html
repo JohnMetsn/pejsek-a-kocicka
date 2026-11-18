@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pejsek a Kočička</title>
+<style>
+:root{--paper:#fffbe8;--ink:#1b1b1b;--ink2:#5b5750;--red:#d8382f;--blue:#2f7fd8;--yellow:#f4b400;--line:#1b1b1b;--soft:#efe8cf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:16px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.frame{border:3px solid var(--line);border-radius:14px;padding:4px;background:repeating-linear-gradient(90deg,var(--yellow) 0 14px,#7fc3f0 14px 28px)}
+.inner{background:var(--paper);border-radius:9px;padding:16px 16px 18px}
+h1{margin:0;font-size:28px;letter-spacing:.06em;text-transform:uppercase}
+h1 span{color:var(--red)}
+.sub{margin:4px 0 0;color:var(--ink2);font-size:14px}
+section{margin-top:22px}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px;color:var(--red)}
+.card{border:2px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--soft)}
+.row:first-child{border-top:0}
+.row label{flex:1;min-width:0}
+.row small{display:block;color:var(--ink2);font-size:13px}
+input[type=checkbox]{appearance:none;width:50px;height:30px;border-radius:15px;background:#d9d3bd;position:relative;flex:none;border:2px solid var(--line);cursor:pointer}
+input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid var(--line);transition:left .15s}
+input[type=checkbox]:checked{background:var(--blue)}
+input[type=checkbox]:checked::after{left:22px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;padding:12px 14px}
+.seg button{flex:1;min-width:60px;font:inherit;font-size:15px;padding:9px 8px;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+select{width:100%;font:inherit;padding:10px;border:2px solid var(--line);border-radius:10px;background:#fff}
+.toys{padding:12px 14px}
+.bar{height:12px;border:2px solid var(--line);border-radius:7px;overflow:hidden;background:#fff}
+.bar i{display:block;height:100%;background:var(--yellow)}
+.toylist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.toy{font-size:13px;padding:3px 9px;border-radius:999px;border:2px solid var(--line);background:#fff}
+.toy.got{background:var(--yellow)}
+.toy.next{border-style:dashed}
+.btn{display:block;width:100%;font:inherit;font-weight:700;font-size:16px;padding:13px;border-radius:12px;border:2px solid var(--line);cursor:pointer;margin-top:10px}
+.primary{background:var(--red);color:#fff}
+.quiet{background:#fff;color:var(--ink)}
+.confirm{display:none;margin-top:8px;padding:12px;border:2px dashed var(--red);border-radius:12px}
+.confirm.on{display:block}
+.saved{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.saved.on{opacity:1}
+footer{margin-top:26px;font-size:12px;color:var(--ink2);text-align:center}
+</style></head>
+<body>
+<div class="frame"><div class="inner">
+  <h1>Pejsek <span>a</span> Kočička</h1>
+  <p class="sub">Doggy &amp; Kitty, after Josef Čapek. A little world on your wrist: raise your wrist and say hello.</p>
+
+  <section>
+    <h2>Wake them up when you…</h2>
+    <div class="card">
+      <div class="row"><label for="t_look">Raise your wrist<small>Recommended. They wave and talk to you.</small></label><input type="checkbox" id="t_look"></div>
+      <div class="row"><label for="t_tap">Flick your wrist<small>A quick tap or flick also wakes them up.</small></label><input type="checkbox" id="t_tap"></div>
+      <div class="row"><label for="t_light">Light up the screen</label><input type="checkbox" id="t_light"></div>
+      <div class="row"><label for="quiet">Rest during Quiet Time<small>No animations while Quiet Time is on, to save battery while you sleep.</small></label><input type="checkbox" id="quiet"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How long they play</h2>
+    <div class="card"><div class="seg" id="anim" role="group" aria-label="Animation length"></div></div>
+  </section>
+
+  <section>
+    <h2>Talking</h2>
+    <div class="card">
+      <div class="row"><label for="bubbles">Speech bubbles<small>“AHOY!”, a word about your day, a robot sighting…</small></label><input type="checkbox" id="bubbles"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Holidays to celebrate</h2>
+    <div class="card">
+      <div class="row"><label for="h_cz">Czech<small>Easter with pomlázka, 28 October, St Nicholas, R.U.R. day</small></label><input type="checkbox" id="h_cz"></div>
+      <div class="row"><label for="h_us">American<small>Valentine’s, 4th of July, Halloween, Thanksgiving</small></label><input type="checkbox" id="h_us"></div>
+      <div class="row"><label for="h_ca">Canadian<small>Canada Day, Canadian Thanksgiving</small></label><input type="checkbox" id="h_ca"></div>
+    </div>
+    <p class="sub">Christmas and New Year’s Eve are always on.</p>
+  </section>
+
+  <section>
+    <h2>Weather</h2>
+    <div class="card">
+      <div class="seg" id="units" role="group" aria-label="Temperature"></div>
+      <div class="row"><label for="loc">Place<small>From the Pebble app’s weather</small></label></div>
+      <div style="padding:0 14px 14px"><select id="loc"></select></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Clock</h2>
+    <div class="card"><div class="seg" id="clock" role="group" aria-label="Clock format"></div></div>
+  </section>
+
+  <section>
+    <h2>Toys they’ve found</h2>
+    <div class="card"><div class="toys">
+      <div class="bar"><i id="bar"></i></div>
+      <p class="sub" id="toytext"></p>
+      <div class="toylist" id="toylist"></div>
+    </div></div>
+  </section>
+
+  <section>
+    <h2>Explore</h2>
+    <button class="btn quiet" id="preview" type="button">Wave at me now</button>
+  </section>
+
+  <section>
+    <button class="btn quiet" id="reset" type="button">Start over…</button>
+    <div class="confirm" id="confirm"><p class="sub" style="margin-top:0">This takes all their toys away and starts the wear time from zero.</p>
+      <button class="btn primary" id="resetYes" type="button">Yes, start over</button></div>
+  </section>
+
+  <footer>Characters after Josef Čapek, <i>Povídání o pejskovi a kočičce</i> (1929).</footer>
+</div></div>
+<div class="saved" id="saved" role="status">Saved</div>
+<script>
+var TOYS=[['Ball',0],['Bubble wand',1],['Kite',2],['Sandbox',3],['Swing',5],['Trampoline',8],['Scooter',12],['Paddling pool',24],['Hammock',36],['Drum & trumpet',48],['Tree house',72],['Tandem bike',96],['Pond & boat',168],['Telescope',240],['Hot-air balloon',336],['Robot friend',720],['100-day party',2400],['One year together',8760]];
+var S={};
+function $(id){return document.getElementById(id);}
+function flash(){var s=$('saved');s.classList.add('on');setTimeout(function(){s.classList.remove('on');},900);}
+function save(){Pebble.sendMessage('pkjs',{type:'set',settings:S}).then(flash);}
+function seg(id,opts,key){var el=$(id);el.innerHTML='';opts.forEach(function(o){var b=document.createElement('button');b.type='button';b.textContent=o[1];b.setAttribute('aria-pressed',S[key]===o[0]);b.onclick=function(){S[key]=o[0];seg(id,opts,key);save();};el.appendChild(b);});}
+function bit(id,key,mask){var c=$(id);c.checked=!!(S[key]&mask);c.onchange=function(){S[key]=c.checked?(S[key]|mask):(S[key]&~mask);save();};}
+function flag(id,key){var c=$(id);c.checked=!!S[key];c.onchange=function(){S[key]=c.checked?1:0;save();};}
+function when(h){return h<24?h+' hours':h<720?Math.round(h/24)+' days':h<8760?Math.round(h/24)+' days':'a year';}
+function toys(w){var got=TOYS.filter(function(t){return w>=t[1];}),next=TOYS.filter(function(t){return w<t[1];})[0];
+  $('bar').style.width=Math.round(got.length/TOYS.length*100)+'%';
+  $('toytext').textContent='Worn for '+when(Math.max(w,0)).replace(/^0 hours$/,'less than an hour')+'. '+got.length+' of '+TOYS.length+' found.'+(next?' Next: '+next[0]+' after '+when(next[1])+' of wear.':' Everything found!');
+  var l=$('toylist');l.innerHTML='';TOYS.forEach(function(t){var s=document.createElement('span');s.className='toy'+(w>=t[1]?' got':t===next?' next':'');s.textContent=w>=t[1]||t===next?t[0]:'?';l.appendChild(s);});}
+function render(r){S=r.settings;
+  bit('t_look','trigger',1);bit('t_tap','trigger',2);bit('t_light','trigger',4);
+  seg('anim',[[4,'Short'],[6,'Normal'],[9,'Long']],'anim');flag('bubbles','bubbles');
+  bit('h_cz','hol',1);bit('h_us','hol',2);bit('h_ca','hol',4);
+  seg('units',[[0,'Like my phone'],[1,'°C'],[2,'°F']],'units');seg('clock',[[0,'Like my watch'],[1,'24 h'],[2,'12 h']],'clock');
+  var sel=$('loc');sel.innerHTML='';var o0=document.createElement('option');o0.value='';o0.textContent='My first place';sel.appendChild(o0);
+  (r.locations||[]).forEach(function(p){var o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o);});sel.value=S.location||'';sel.onchange=function(){S.location=sel.value;save();};
+  flag('quiet','quiet');toys(r.wornHours||0);}
+$('preview').onclick=function(){Pebble.sendMessage('pkjs',{type:'preview'});};
+$('reset').onclick=function(){$('confirm').classList.toggle('on');};
+$('resetYes').onclick=function(){Pebble.sendMessage('pkjs',{type:'reset'}).then(function(){$('confirm').classList.remove('on');toys(0);flash();});};
+Pebble.addEventListener('ready',function(){Pebble.sendMessage('pkjs',{type:'get'}).then(render);});
+</script>
+</body></html>

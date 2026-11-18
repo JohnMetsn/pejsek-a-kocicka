@@ -1,0 +1,74 @@
+{
+  "name": "pejsek-a-kocicka",
+  "author": "John Metsn",
+  "version": "1.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Pejsek a Kočička",
+    "uuid": "0ed47ed5-1076-4cc3-a121-a2cc16133bdc",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": true
+    },
+    "capabilities": [
+      "configurable",
+      "health"
+    ],
+    "usesPermissions": [
+      {
+        "name": "Location",
+        "reason": "To show your local weather in the garden",
+        "required": false
+      },
+      {
+        "name": "ReadMusic",
+        "reason": "So Doggy and Kitty can dance when your music plays",
+        "required": false
+      }
+    ],
+    "messageKeys": [
+      "HELLO",
+      "WORN_H",
+      "TEMP_C10",
+      "UNIT_F",
+      "COND",
+      "WIND10",
+      "HUMIDITY",
+      "SUNRISE",
+      "SUNSET",
+      "MUSIC",
+      "S_TRIGGER",
+      "S_ANIM",
+      "S_BUBBLES",
+      "S_HOL",
+      "S_UNITS",
+      "S_CLOCK",
+      "S_RESET",
+      "DEMO",
+      "S_QUIET"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "raw",
+          "name": "PHRASES",
+          "file": "data/phrases.bin"
+        },
+        {
+          "type": "raw",
+          "name": "STORIES",
+          "file": "data/stories.bin"
+        }
+      ]
+    },
+    "configPage": "config.html"
+  }
+}

@@ -1,0 +1,12 @@
+build/
+.lock-waf*
+host/out/
+host/render
+host/render_story
+host/render_ub
+*.ppm
+.DS_Store
+node_modules/
+host/sprites_dump
+store/upload-*/
+*.pbw
