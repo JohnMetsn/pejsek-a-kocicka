@@ -3,7 +3,7 @@
 Attach `store/reddit/pejsek.gif` (both watches; the pair walks in, then real glances play).
 The fallback still is `store/reddit/pejsek_still.png`.
 
-Add the store link once the listing is live.
+The listing went live on 2026-11-18.
 
 **Title:**
 
@@ -61,4 +61,4 @@ https://github.com/JohnMetsn/pejsek-a-kocicka
 
 If you enjoy it and feel like buying me a coffee: https://ko-fi.com/U1O02AUNZB. Thanks!
 
-Store: (link)
+Store: https://apps.rePebble.com/d4255cc5bf9d4b8a9840d935

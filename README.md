@@ -6,7 +6,7 @@ new.
 
 ![Pejsek a Kočička on Pebble Time 2 and Pebble Round 2](store/reddit/pejsek.gif)
 
-**Get it:** Pebble app store (link coming with the release)
+**Get it:** [Pebble app store](https://apps.rePebble.com/d4255cc5bf9d4b8a9840d935)
 
 This is my most ambitious Pebble project so far, and a test of how much a single watchface can do.
 It's a hobby project, so it's open source: take it apart, change it, make your own pair.

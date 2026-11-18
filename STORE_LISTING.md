@@ -1,6 +1,6 @@
 # Pejsek a Kočička: store listing (1.0.0)
 
-Not published yet. Publish only on the owner's explicit go-ahead.
+Published 2026-11-18 as 1.0.0: https://apps.rePebble.com/d4255cc5bf9d4b8a9840d935
 
 ## Basics
 
