@@ -995,35 +995,7 @@ static bool valid(const Story *s, uint32_t c) {
   return (c & s->need) == s->need && !(c & s->deny) && (!s->any || (c & s->any));
 }
 
-// The general stories: each glance takes the first story, in its own hashed order, that was not played in
-// the last W glances. The walk is continued one step per new glance (so consecutive glances never repeat
-// within W); after a restart or a context change it is replayed from a 64-glance anchor with one block of
-// warm-up. Cached per glance, so every frame of a glance agrees.
-static struct { uint32_t g, salt; int ng, rn, pick; bool ok; uint8_t ring[10]; } GW;
-static void gw_step(uint32_t x, int ng, uint32_t salt) {
-  int W = a_min(10, ng - 1);
-  uint32_t h = hash32(x * 2654435761u + salt);
-  int off = (int)(h % (uint32_t)ng), pick = off;
-  for (int i = 0; i < ng; i++) {
-    int c = (off + i) % ng;
-    bool used = false;
-    for (int k = 0; k < a_min(GW.rn, W); k++) if (GW.ring[(GW.rn - 1 - k) % 10] == c) { used = true; break; }
-    if (!used) { pick = c; break; }
-  }
-  GW.ring[GW.rn % 10] = (uint8_t)pick;
-  if (++GW.rn >= 20) GW.rn -= 10;  // once full, stays in 10..19 (same slots mod 10)
-  GW.pick = pick; GW.g = x;
-}
-static int gen_pick(uint32_t g, const uint8_t *gen, int ng, uint32_t salt) {
-  if (!(GW.ok && GW.ng == ng && GW.salt == salt && (g == GW.g || g == GW.g + 1))) {
-    uint32_t A = (g / 64) * 64, x = A >= 64 ? A - 64 : 0;
-    GW.rn = 0; GW.ng = ng; GW.salt = salt; GW.ok = true;
-    for (; x < g; x++) gw_step(x, ng, salt);
-    GW.g = g - 1;
-  }
-  if (g == GW.g + 1) gw_step(g, ng, salt);
-  return gen[GW.pick];
-}
+// The general stories walk a shuffled deck (see choose_raw): every story that fits plays before any repeats.
 // which story plays on glance g (deterministic). Context stories get every k-th glance.
 static int choose_raw(uint16_t g, uint32_t c);
 // The choice only changes with the glance or the context: cache it, because choose_raw reads the whole
@@ -1044,6 +1016,7 @@ static int choose_raw(uint16_t g, uint32_t c) {
     story_entry(i, &e);
     if (!valid(&e, c)) continue;
     if (STORY_HOL[i]) { hol[nh++] = (uint8_t)i; continue; }
+    // during the new pack's priority days its stories play only on their own slots (no repeats from two walks)
     if (STORY_NEW[i]) nw[nn++] = (uint8_t)i;
     if ((e.lenf >> 12) & CTX) spc[ns++] = (uint8_t)i; else gen[ng++] = (uint8_t)i;
   }
@@ -1053,20 +1026,36 @@ static int choose_raw(uint16_t g, uint32_t c) {
   if (nh && g % 2 == 0) return hol[(g / 2) % nh];
   // the newest pack gets every other glance for its first 14 days, so people actually meet the new stories;
   // stepped with a stride coprime to nn, so every new story comes round before any repeats
-  if (nn && S.w && S.w->pack_days >= 0 && S.w->pack_days < 14 && g % 2 == 1) {
+  // (only where at least 5 new stories fit the moment: a smaller pool would repeat; then they just mix in)
+  bool prio = nn >= 5 && S.w && S.w->pack_days >= 0 && S.w->pack_days < 14;
+  if (prio) {  // the new ones play only on their own slots, so two walks never pick the same story
+    int a2 = 0, b2 = 0;
+    for (int k = 0; k < ng; k++) if (!STORY_NEW[gen[k]]) gen[a2++] = gen[k];
+    for (int k = 0; k < ns; k++) if (!STORY_NEW[spc[k]]) spc[b2++] = spc[k];
+    ng = a2; ns = b2;
+  }
+  if (prio && g % 2 == 1) {
     uint32_t stride = 1;
     static const uint8_t P[] = {7, 11, 13, 17, 19, 23, 29, 31};
     for (unsigned k = 0; k < sizeof P; k++) if (nn % P[k]) { stride = P[k]; break; }
     return nw[(uint32_t)((g / 2) * stride + (uint32_t)S.w->pack_days * 5u) % (uint32_t)nn];
   }
   if (ns) {
-    int k = a_max(3, (11 + ns - 1) / ns);
+    int k = a_max(3, (20 + ns - 1) / ns);  // 1.1: each context story at most about every 20 glances (was 11)
     if (g % k == 0) return spc[(g / k) % ns];
   }
   if (!ng) return ns ? spc[g % ns] : N_STORIES - 1;
   static uint32_t c_key = 0xFFFFFFFFu, c_ctx;
   static int c_id;
-  if (c_key != g || c_ctx != c) { c_key = g; c_ctx = c; c_id = gen_pick(g, gen, ng, c & 0xFF); }
+  if (c_key != g || c_ctx != c) {
+    // 1.1: a shuffled deck instead of "random, no repeat within 10": a stride coprime to ng walks through
+    // EVERY story that fits the moment before any comes back (random picks showed only ~22 of 30).
+    uint32_t q = prio ? g / 2 : g, salt = hash32((c & 0xFF) * 2246822519u + 99u), stride = 1;
+    static const uint8_t P[] = {7, 11, 13, 17, 19, 23, 29, 31, 37, 41};
+    for (unsigned k = (unsigned)(salt % 4); k < sizeof P; k++) if (ng % P[k]) { stride = P[k]; break; }
+    if (ng % (int)stride == 0) stride = 1;
+    c_key = g; c_ctx = c; c_id = gen[(q * stride + salt % (uint32_t)ng) % (uint32_t)ng];
+  }
   return c_id;
 }
 

@@ -247,7 +247,8 @@ const char *phrase_pick(const World *w, const Plan *p) {
   uint32_t gl = w->glance;
   uint32_t salt = phash((uint32_t)w->mday * 31u + (uint32_t)w->mon);
   // asleep in bed: no jokes about zoomies, only night lines (the even glances' context groups include NIGHT too)
-  if (p->act == ACT_SLEEP && (gl & 1)) return expand(nth(&NIGHT, step_line(gl / 2, NIGHT.n, salt % (uint32_t)NIGHT.n)), w);
+  // (every glance steps through NIGHT on its own; 1.0.0 split odd/even and two walks met head-on)
+  if (p->act == ACT_SLEEP) return expand(nth(&NIGHT, step_line(gl, NIGHT.n, salt % (uint32_t)NIGHT.n)), w);
   if (gl & 1) {  // the general pool: GEN + YOU + CAPEK (+ TOYS once a few are unlocked)
     int ntoy = 0;
     for (int t = 0; t < TOY_COUNT; t++) ntoy += has_toy(w, (ToyId)t);
