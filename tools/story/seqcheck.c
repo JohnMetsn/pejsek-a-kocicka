@@ -9,7 +9,7 @@ int main(int argc, char **argv) {
   int bad = 0, verbose = argc > 1;
   for (int s = 0; host_state_name(s); s++) {
     int ids[400]; char lines[400][48]; World w; Plan p; SceneInfo si; memset(&si, 0, sizeof si); si.gy = 214;
-    int used[80] = {0}, distinct = 0;
+    int used[256] = {0}, distinct = 0;
     for (int g = 1; g <= 300; g++) {
       host_state(host_state_name(s), &w); w.look = true; w.look_ms = 0; w.glance = (uint16_t)g; plan_make(&w, &p);
       ids[g] = story_id_for(&w, &p, &si); snprintf(lines[g], 48, "%s", phrase_pick(&w, &p));
