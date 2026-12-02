@@ -282,10 +282,30 @@ static void backlight_handler(bool on) {
 }
 static int s_look_run;
 static bool s_look_armed = true;
+static int s_down_ago = 99;  // accel samples (10 Hz) since the screen last faced away from the eyes
+static int s_look_ysum;      // y over the first 3 facing samples
+#define RAISE_SAMPLES 20     // a glance: the screen faced away at most 2 s before it turned up
+// The forearm comes up when you look, so the watch tilts towards your face (y low). Lying on a desk
+// or on the keyboard it leans the other way. Measured on a Time 2 for Kasumi 1.0.4 (2026-12-01): ten
+// deliberate glances had y from -742 to +363; every false start while typing had y from +676 to +820.
+#define GLANCE_MAX_Y 500
+static bool asleep(void) {
+#if defined(PBL_HEALTH)
+  return (health_service_peek_current_activities() & (HealthActivitySleep | HealthActivityRestfulSleep)) != 0;
+#else
+  return false;
+#endif
+}
+// Looking at the watch: the wrist is raised, so the screen turns from facing away (arm down, at your
+// side) to facing up, tilted towards you, and holds still for a moment. A watch lying face up on a
+// desk or wobbling while you type never faced away first, so it no longer replays stories (each false
+// start would also use up a story and a line from the no-repeat windows). Thresholds in milli-g.
 static void accel_handler(AccelData *d, uint32_t n) {
   for (uint32_t i = 0; i < n; i++) {
     if (d[i].did_vibrate) continue;
     int x = d[i].x, z = d[i].z;
+    if (z > -400) s_down_ago = 0;
+    else if (s_down_ago < 99) s_down_ago++;
     // facing up and held steady: a swinging arm (walking) passes through "facing" only with big jolts
     static int px, pz;
     bool steady = (x - px) * (x - px) + (z - pz) * (z - pz) < 180 * 180;
@@ -293,10 +313,12 @@ static void accel_handler(AccelData *d, uint32_t n) {
     bool facing = z < -550 && x > -450 && x < 450;
     if (!facing) { s_look_run = 0; s_look_armed = true; continue; }
     if (!steady) { s_look_run = 0; continue; }
+    if (s_look_run < 3) s_look_ysum = (s_look_run ? s_look_ysum : 0) + d[i].y;
     if (++s_look_run >= 4 && s_look_armed) {
       s_look_armed = false;
+      bool raised = s_down_ago <= RAISE_SAMPLES + s_look_run && s_look_ysum / 3 < GLANCE_MAX_Y;
       time_t now = time(NULL);
-      if (now - s_last_trigger >= 3) { s_last_trigger = now; start_animation(true, false); }
+      if (raised && now - s_last_trigger >= 3 && !asleep()) { s_last_trigger = now; start_animation(true, false); }
     }
   }
 }
