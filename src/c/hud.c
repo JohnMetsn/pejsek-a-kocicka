@@ -99,6 +99,24 @@ static void wx_icon(int x, int y, const World *w, const Plan *p, uint8_t bg) {  
   }
 }
 
+// 1.1: a festive ribbon with the holiday's name under the clock (still frames, half of the time), so you
+// know why the garden is full of maypoles today. The characters draw after the HUD, so they stay in front.
+static void ribbon(int W, int y, const char *name) {
+  int tw = g_text_w(name, 2), w = tw + 20, x = (W - w) / 2, h = 18;
+  const uint8_t R = HX(0xAA0000), R2 = HX(0xFF0000), GOLD = HX(0xFFFF00);
+  for (int k = 0; k < 6; k++) {  // swallowtail ends folded behind
+    g_rect(x - 10 + k, y + 4 + (k > 2 ? 5 - k : k), 1, h - 2 * (k > 2 ? 5 - k : k) - 0, C_BLACK);
+    g_rect(x + w + 4 - k, y + 4 + (k > 2 ? 5 - k : k), 1, h - 2 * (k > 2 ? 5 - k : k) - 0, C_BLACK);
+  }
+  g_rect(x - 8, y + 5, 10, h - 2, R); g_rect(x + w - 2, y + 5, 10, h - 2, R);
+  g_px(x - 8, y + 5 + (h - 2) / 2, C_BLACK); g_px(x + w + 7, y + 5 + (h - 2) / 2, C_BLACK);
+  g_rect(x - 1, y - 1, w + 2, h + 2, C_BLACK);
+  g_rect(x, y, w, h, R2);
+  g_rect(x, y + 1, w, 1, GOLD); g_rect(x, y + h - 2, w, 1, GOLD);
+  for (int i = x + 3; i < x + w - 3; i += 4) { g_px(i, y + 3, HX(0xFFAA00)); g_px(i + 2, y + h - 4, HX(0xFFAA00)); }
+  g_text(name, x + 10, y + 2, 2, C_WHITE, C_BLACK);
+}
+
 void hud_draw(int W, int H, bool round, const World *w, const Plan *p) {
   ClockGeo g;
   hud_layout(W, H, round, &g);
@@ -141,4 +159,14 @@ void hud_draw(int W, int H, bool round, const World *w, const Plan *p) {
     wx_icon(wx + 4, wy + 6, w, p, PANEL_BG);
     if (tag[0]) g_text(tag, wx + 18, wy + 6, 2, C_WHITE, C_BLACK);
   }
+}
+
+// drawn last (over the holiday garlands and bunting); still frames only, half of the time
+void hud_ribbon(int W, int H, bool round, const World *w) {
+  if (w->look || w->holiday == HOL_NONE || (w->minute_of_day % 10) >= 5) return;
+  const char *nm = holiday_short(w->holiday);
+  if (!nm[0]) return;
+  ClockGeo g;
+  hud_layout(W, H, round, &g);
+  ribbon(W, g.bottom + 4, nm);
 }

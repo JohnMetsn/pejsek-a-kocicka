@@ -79,6 +79,7 @@ typedef struct {
   int nudge;               // reshuffles the activity
   int8_t force_toy;        // -1 = none; demo / tests pick a toy
   int16_t pack_days;       // days since this story pack first ran (new stories get priority for 14 days)
+  uint16_t pack_glance;    // glances since this story pack first ran (1 = the first one: the pack's first story)
 } World;
 
 static inline bool has_toy(const World *w, ToyId t) { return (w->unlocked >> t) & 1; }
@@ -136,6 +137,7 @@ typedef struct {
   int16_t bottom;              // lowest HUD pixel; the world below is free
 } ClockGeo;
 void hud_layout(int W, int H, bool round, ClockGeo *g);
+void hud_ribbon(int W, int H, bool round, const World *w);  // 1.1: holiday name ribbon, drawn last
 // Per-frame digit effects set by the acts before hud_draw: index 0-3 digits, 4 colon. 0 = default.
 typedef struct { int8_t dx[5], dy[5]; uint8_t col[5]; } HudFx;
 extern HudFx g_hudfx;

@@ -37,6 +37,7 @@ static uint16_t s_glance;      // glances so far
 static uint32_t s_seen;        // toys already unwrapped in front of the wearer
 static int16_t s_celebrate = -1;
 static int32_t s_pack_day;     // day number (time/86400) this pack first ran
+static int32_t s_pack_glance;  // glances since this pack first ran
 
 static void settings_default(void) { s_set = (Settings){3, 6, 1, 7, 0, 0, 0, 10}; }
 static void save_all(void) {
@@ -46,6 +47,7 @@ static void save_all(void) {
   persist_write_data(PK_WEATHER, &s_wx, sizeof s_wx);
   persist_write_int(PK_GLANCE, s_glance);
   persist_write_int(PK_SEEN, (int32_t)s_seen);
+  { int32_t pk[3] = {PACK_ID, s_pack_day, s_pack_glance}; persist_write_data(PK_PACK, pk, sizeof pk); }
 }
 static void load_all(void) {
   settings_default();
@@ -58,10 +60,11 @@ static void load_all(void) {
   if (persist_exists(PK_SEEN)) s_seen = (uint32_t)persist_read_int(PK_SEEN);
   else s_seen = toys_unlocked((int)(s_worn_s / 3600)) & ~((1u << TOY_KITE) | (1u << TOY_BUBBLES));  // upgrade: show recent ones
   {  // the story pack's priority window: remember the first day this pack ran
-    int32_t pk[2] = {0, 0};
+    int32_t pk[3] = {0, 0, 0};
     if (persist_exists(PK_PACK)) persist_read_data(PK_PACK, pk, sizeof pk);
-    if (pk[0] != PACK_ID) { pk[0] = PACK_ID; pk[1] = (int32_t)(time(NULL) / 86400); persist_write_data(PK_PACK, pk, sizeof pk); }
+    if (pk[0] != PACK_ID) { pk[0] = PACK_ID; pk[1] = (int32_t)(time(NULL) / 86400); pk[2] = 0; persist_write_data(PK_PACK, pk, sizeof pk); }
     s_pack_day = pk[1];
+    s_pack_glance = pk[2];
   }
   if (s_set.anim_s < 3 || s_set.anim_s > 12) s_set.anim_s = 6;
 }
@@ -184,6 +187,7 @@ static void build_world(World *w) {
   w->nudge = s_nudge;
   w->force_toy = -1;
   w->pack_days = (int16_t)((int32_t)(time(NULL) / 86400) - s_pack_day);
+  w->pack_glance = (uint16_t)s_pack_glance;
   // the weather unknown: keep the logic sane, show no number
   int32_t base = s_anim ? s_anim_base : still_t();
   int32_t el = s_anim ? (int32_t)(now_ms() - s_anim_start) : 0;
@@ -234,6 +238,7 @@ static void update_proc(Layer *layer, GContext *ctx) {
   act_front(W, H, round, &w, &p, &si);
   gfx_set_scale(1, 0, 0);
   gfx_set_base_y(0);
+  hud_ribbon(W, H, round, &w);
   if (lift > 0) {  // lifted world: redraw the clock on top so nothing (Zzz, sky effects) covers the time
     if (real_temp == -999) w.temp_c = -999;
     hud_draw(W, H, round, &w, &p);
@@ -272,6 +277,8 @@ static void start_animation(bool look, bool tap) {
     s_celebrate = -1;
     for (int t = 0; t < TOY_COUNT && fresh; t++) if (fresh & (1u << t)) { s_celebrate = t; break; }
   }
+  // count the pack's story glances (not toy unwraps), so its first story really is the first one seen
+  if (s_celebrate < 0 && s_pack_glance < 30000) s_pack_glance++;
   s_anim = true;
   s_anim_look = look;
   (void)tap;

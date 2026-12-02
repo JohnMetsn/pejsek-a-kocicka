@@ -49,4 +49,14 @@
 #define RUR_OFF 6023
 #define PARTY_OFF 6104
 #define ANNIV_OFF 6181
-#define PHRASES_SIZE 6254
+#define SWEDE_OFF 6254
+#define VALB_OFF 6340
+#define SEDAY_OFF 6427
+#define MIDS_OFF 6504
+#define KRAFT_OFF 6603
+#define KANEL_OFF 6675
+#define LUCIA_OFF 6750
+#define SEMLA_OFF 6828
+#define PATR_OFF 6887
+#define LUNAR_OFF 6948
+#define PHRASES_SIZE 7019

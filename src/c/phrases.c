@@ -121,6 +121,16 @@ GROUP(JULY4, 4);
 GROUP(CANADA, 4);
 GROUP(THANKS, 4);
 GROUP(RUR, 5);
+GROUP(SWEDE, 8);
+GROUP(VALB, 5);
+GROUP(SEDAY, 4);
+GROUP(MIDS, 6);
+GROUP(KRAFT, 5);
+GROUP(KANEL, 4);
+GROUP(LUCIA, 5);
+GROUP(SEMLA, 4);
+GROUP(PATR, 4);
+GROUP(LUNAR, 4);
 GROUP(PARTY, 4);
 GROUP(ANNIV, 4);
 
@@ -184,6 +194,15 @@ static int ctx_groups(const World *w, const Plan *p, const Group **g) {
     case HOL_CANADA: hol = &CANADA; break;
     case HOL_THANKS: hol = &THANKS; break;
     case HOL_RUR: hol = &RUR; break;
+    case HOL_VALBORG: hol = &VALB; break;
+    case HOL_SE_DAY: hol = &SEDAY; break;
+    case HOL_MIDSOMMAR: hol = &MIDS; break;
+    case HOL_KRAFTSKIVA: hol = &KRAFT; break;
+    case HOL_KANELBULLE: hol = &KANEL; break;
+    case HOL_LUCIA: hol = &LUCIA; break;
+    case HOL_SEMLA: hol = &SEMLA; break;
+    case HOL_PATRICK: hol = &PATR; break;
+    case HOL_LUNAR: hol = &LUNAR; break;
     default: break;
   }
   if (p->act == ACT_PARTY) hol = &PARTY;
@@ -232,8 +251,8 @@ const char *phrase_pick(const World *w, const Plan *p) {
   if (gl & 1) {  // the general pool: GEN + YOU + CAPEK (+ TOYS once a few are unlocked)
     int ntoy = 0;
     for (int t = 0; t < TOY_COUNT; t++) ntoy += has_toy(w, (ToyId)t);
-    const Group *G[4] = {&GEN, &YOU, &CAPEK, &TOYS};
-    int ng = ntoy >= 3 ? 4 : 3, total = 0;
+    const Group *G[5] = {&GEN, &YOU, &CAPEK, &SWEDE, &TOYS};  // 1.1: a pinch of Swedish for everyone
+    int ng = ntoy >= 3 ? 5 : 4, total = 0;
     for (int i = 0; i < ng; i++) total += G[i]->n;
     int k = step_line(gl / 2, total, salt % (uint32_t)total);
     for (int i = 0; i < ng; i++) { if (k < G[i]->n) return expand(nth(G[i], k), w); k -= G[i]->n; }
@@ -257,7 +276,7 @@ const char *phrase_line(int i, int k, int *n) {
   static const Group *const ALL[] = {&GEN, &YOU, &CAPEK, &TOYS, &MORN, &AFTN, &EVE, &NIGHT, &MON, &FRI, &WKND, &MIDW, &RAIN, &STORM,
     &SNOW, &HOT, &COLD, &MILD, &SUN, &FOG, &WIND, &SPRING, &SUMMER, &AUTUMN, &WINTER, &STEPHI, &STEPLO, &SLEEPBAD, &SLEEPOK,
     &BATT, &PHONE, &MUSIC, &BEACH, &FOREST, &HOME, &ROBOT, &XMAS, &MIKULAS, &NYE, &EASTER, &OCT28, &HALLOW, &VALEN, &JULY4,
-    &CANADA, &THANKS, &RUR, &PARTY, &ANNIV};
+    &CANADA, &THANKS, &RUR, &PARTY, &ANNIV, &SWEDE, &VALB, &SEDAY, &MIDS, &KRAFT, &KANEL, &LUCIA, &SEMLA, &PATR, &LUNAR};
   if (i < 0 || i >= (int)(sizeof ALL / sizeof ALL[0])) return NULL;
   *n = ALL[i]->n;
   return k < ALL[i]->n ? nth(ALL[i], k) : NULL;

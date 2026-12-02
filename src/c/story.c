@@ -1047,6 +1047,8 @@ static int choose_raw(uint16_t g, uint32_t c) {
     if (STORY_NEW[i]) nw[nn++] = (uint8_t)i;
     if ((e.lenf >> 12) & CTX) spc[ns++] = (uint8_t)i; else gen[ng++] = (uint8_t)i;
   }
+  // 1.1: the very first glance after a new pack arrives plays the pack's first story (the thank-you one)
+  if (nn && S.w && S.w->pack_glance == 1 && S.w->celebrate < 0) return nw[0];
   // 1.1: on a holiday every other glance is one of its own stories, in turn
   if (nh && g % 2 == 0) return hol[(g / 2) % nh];
   // the newest pack gets every other glance for its first 14 days, so people actually meet the new stories;
