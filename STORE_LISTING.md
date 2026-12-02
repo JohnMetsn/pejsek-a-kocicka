@@ -1,4 +1,4 @@
-# Pejsek a Kočička: store listing (1.0.0)
+# Pejsek a Kočička: store listing (1.1.0)
 
 Published 2026-11-18 as 1.0.0: https://apps.rePebble.com/d4255cc5bf9d4b8a9840d935
 
@@ -21,7 +21,7 @@ Doggy & Kitty after Josef Čapek: a big clock, and a little story on almost ever
 
 Pejsek a Kočička ("Doggy and Kitty") are two friends from Josef Čapek's 1929 Czech children's book.
 On your wrist they live their day next to a big, bold clock. Raise your wrist and they act out
-one of 68 little stories: they chase each other, hide, flip a pancake that sticks to the clock,
+one of 110 little stories: they chase each other, hide, flip a pancake that sticks to the clock,
 build snowmen, or knock a digit off the time and put it back.
 
 Their world follows yours:
@@ -41,7 +41,7 @@ Their world follows yours:
   - Canadian: Canada Day, Thanksgiving;
   - plus Christmas and New Year's Eve.
 
-They talk too: 348 lines that fit the moment and don't repeat for a while.
+They talk too: 397 lines that fit the moment and don't repeat for a while.
 
 **Wear it and they find toys:** 18 of them, quick at first and then rarer, up to a whole year.
 Every new toy is unwrapped in front of you and joins the shelf at home.
@@ -66,6 +66,10 @@ buy me a coffee: ko-fi.com/U1O02AUNZB
 
 Characters after Josef Čapek, *Povídání o pejskovi a kočičce* (1929, public domain). Not affiliated
 with Česká televize or any film adaptation.
+
+## Release notes (1.1.0)
+
+Tack! 42 new stories (110 in all), with priority for two weeks. A Swedish pack: fika, a moose, a Dala horse, northern lights. Nine new holidays with their own scenes and a name ribbon: Midsommar, Lucia, Kanelbullens dag, Kräftskiva, Valborg, Swedish National Day, Semmeldagen, St Patrick's Day, Lunar New Year. More variety: a shuffled story order. Steadier raise-to-look, no stories during sleep. And a letter from Sweden for Victoria.
 
 ## Release notes (1.0.0)
 

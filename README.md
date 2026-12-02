@@ -11,15 +11,28 @@ new.
 This is my most ambitious Pebble project so far, and a test of how much a single watchface can do.
 It's a hobby project, so it's open source: take it apart, change it, make your own pair.
 
+## What's new in 1.1 ("Tack!")
+
+- **42 new stories** (110 in all). For two weeks after the update, every other glance is a new one.
+- **A Swedish pack:** fika, a moose, a rocking Dala horse, northern lights, and a Dala horse on the dresser.
+- **Nine new holidays**, each with its own scene, story and a ribbon naming the day:
+  Midsommar, Lucia, Kanelbullens dag, Kräftskiva, Valborg, Swedish National Day, Semmeldagen,
+  St Patrick's Day and Lunar New Year.
+- **A letter from Sweden:** the first glance after the update plays a thank-you story for Victoria,
+  whose kind words started this update.
+- **More variety:** stories now come like a shuffled deck, so you see 28-30 different ones in 30 glances.
+- **Steadier raise-to-look:** only a real glance (forearm tilted towards you) starts a story. A watch on
+  the desk or a typing hand doesn't, and there are no stories during sleep.
+
 ## What it does
 
 - **The time comes first:** a big clock panel with the date and the weather. The characters
   sometimes play with the digits: they bounce a ball off them, polish them, paint them, or knock
   one off and put it back.
 - **A little story on every glance:** raise your wrist (or flick it) and they act out one of
-  **68 short stories**: chases, hide and seek, pancakes stuck to the clock, snowball fights,
+  **110 short stories**: chases, hide and seek, pancakes stuck to the clock, snowball fights,
   sandcastles, dreams. The stories never repeat within 10 glances.
-- **They talk:** **348 lines**, picked by context (time of day, weekday, weather, your steps,
+- **They talk:** **397 lines**, picked by context (time of day, weekday, weather, your steps,
   sleep, battery, holidays) and never repeated within 20 glances. Some use live data, like
   "18:25. SNACK O'CLOCK!".
 - **Their world follows your day:**
@@ -39,7 +52,10 @@ It's a hobby project, so it's open source: take it apart, change it, make your o
     a robot visits;
   - American: Valentine's Day, 4th of July, Halloween, Thanksgiving;
   - Canadian: Canada Day and Canadian Thanksgiving;
-  - plus Christmas and New Year's Eve.
+  - Swedish (1.1, always on): Valborg, National Day, Midsommar, Kräftskiva, Kanelbullens dag, Lucia,
+    Semmeldagen;
+  - plus St Patrick's Day, Lunar New Year, Christmas and New Year's Eve;
+  - a ribbon under the clock names the day.
 - **Toys you unlock by wearing it:** 18 toys, quick at first (1, 2, 3, 5, 8, 12 hours…) and then
   slower, up to a whole year. Each new toy is unwrapped in front of you on your next glance, and
   then shows up on the toy shelf at home and around the garden.
@@ -89,8 +105,8 @@ except the 18×25 sprites, which are drawn at 2×.
 | `src/c/acts.c` | the still activities (3+ variants each, rotating every few minutes) |
 | `src/c/story.c` | the story player, props and the "new toy" unwrap |
 | `src/c/hud.c` | the clock panel, date and weather tag |
-| `tools/story/stories.c` | the 68 stories, in C, compiled to bytecode by `tools/story/stc.py` into a resource (`tools/story/gen.sh`) |
-| `tools/phrases/phrase_lines.h` | the 348 lines, packed into a resource by `tools/phrases/gen.sh` |
+| `tools/story/stories.c`, `tools/story/pack_*.c` | the 110 stories (the base set plus story packs), in C, compiled to bytecode by `tools/story/stc.py` into a resource (`tools/story/gen.sh`) |
+| `tools/phrases/phrase_lines.h` | the 397 lines, packed into a resource by `tools/phrases/gen.sh` |
 | `tools/convert.js` | sprites and the 5×7 font from `tools/sprites/` into `src/c/assets_data.h` |
 | `host/` | a Mac/Linux renderer of the same C code: `host/run.sh all` renders every test scene to PNG; `PANEL=1` approximates the Time 2 display colours |
 
