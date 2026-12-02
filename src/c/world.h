@@ -34,7 +34,10 @@ typedef enum { SEASON_WINTER, SEASON_SPRING, SEASON_SUMMER, SEASON_AUTUMN } Seas
 typedef enum { SC_GARDEN, SC_BEACH, SC_WINTER, SC_FOREST, SC_HOME } SceneId;
 typedef enum {
   HOL_NONE, HOL_EASTER, HOL_OCT28, HOL_MIKULAS, HOL_XMAS, HOL_NYE, HOL_VALENTINE, HOL_JULY4,
-  HOL_CANADA, HOL_HALLOWEEN, HOL_THANKS, HOL_RUR, HOL_COUNT
+  HOL_CANADA, HOL_HALLOWEEN, HOL_THANKS, HOL_RUR,
+  // 1.1 (always on): Swedish days, St Patrick's Day, Lunar New Year
+  HOL_VALBORG, HOL_SE_DAY, HOL_MIDSOMMAR, HOL_KRAFTSKIVA, HOL_KANELBULLE, HOL_LUCIA, HOL_SEMLA,
+  HOL_PATRICK, HOL_LUNAR, HOL_COUNT
 } Holiday;
 typedef enum {
   TOY_BALL, TOY_BUBBLES, TOY_KITE, TOY_SANDBOX, TOY_SWING, TOY_TRAMPOLINE, TOY_SCOOTER, TOY_POOL,
@@ -47,6 +50,8 @@ typedef enum {
   ACT_EASTER, ACT_FLAGS_CZ, ACT_XMAS, ACT_MIKULAS, ACT_VALENTINE, ACT_JULY4, ACT_CANADA,
   ACT_HALLOWEEN, ACT_THANKS, ACT_FIREWORKS, ACT_MOONROOF, ACT_PARTY, ACT_ANNIV,
   ACT_TOY,  // Plan.toy says which toy
+  // 1.1 holidays (appended after ACT_TOY so story bytecode keeps its numbers)
+  ACT_VALBORG, ACT_SE_DAY, ACT_MIDSOMMAR, ACT_KRAFTSKIVA, ACT_KANELBULLE, ACT_LUCIA, ACT_SEMLA, ACT_PATRICK, ACT_LUNAR,
   ACT_COUNT
 } ActId;
 
@@ -73,6 +78,7 @@ typedef struct {
   bool bubbles_on;         // setting: speech bubbles
   int nudge;               // reshuffles the activity
   int8_t force_toy;        // -1 = none; demo / tests pick a toy
+  int16_t pack_days;       // days since this story pack first ran (new stories get priority for 14 days)
 } World;
 
 static inline bool has_toy(const World *w, ToyId t) { return (w->unlocked >> t) & 1; }
@@ -112,6 +118,8 @@ void plan_make(const World *w, Plan *p);                                   // pl
 int toy_unlock_hours(ToyId t);                                             // plan.c: wear hours needed
 uint32_t toys_unlocked(int worn_hours);                                    // plan.c
 Holiday holiday_for(int year, int mon, int mday);                          // plan.c (core may override by settings)
+const char *holiday_name(Holiday h);  // plan.c: "MIDSOMMAR", "4TH OF JULY"... ("" for none)
+const char *holiday_short(Holiday h); // plan.c: at most 10 characters, for the still-frame ribbon
 void scene_draw(int W, int H, bool round, const World *w, const Plan *p, SceneInfo *si);   // scenes.c
 void scene_front(int W, int H, bool round, const World *w, const Plan *p, const SceneInfo *si);
 // beta 2 pipeline: scene_draw -> act_prepare (sets g_hudfx) -> hud_draw -> act_draw -> scene_front -> act_front

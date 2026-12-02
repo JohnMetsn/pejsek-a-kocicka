@@ -3,7 +3,7 @@
 #include "world.h"
 #ifdef HOST_STUB  // host renderer and tools only; not part of the watch app
 static void base(World *w){ memset(w,0,sizeof *w); w->t_ms=2300; w->minute_of_day=11*60; w->mday=17; w->mon=5; w->year=2027; w->dow=1;
-  w->celebrate=-1; w->anim_ms=6000; w->sunrise_min=5*60; w->sunset_min=20*60+40; w->wx=WX_SUN; w->temp_c=21; w->wind_ms=2; w->humidity=40; w->moon_pm=300;
+  w->celebrate=-1; w->anim_ms=6000; w->pack_days=99; w->sunrise_min=5*60; w->sunset_min=20*60+40; w->wx=WX_SUN; w->temp_c=21; w->wind_ms=2; w->humidity=40; w->moon_pm=300;
   w->steps_pct=70; w->sleep_score=75; w->battery_pct=80; w->phone=true; w->worn_hours=120; w->bubbles_on=true; w->force_toy=-1; w->holiday=HOL_NONE; }
 #define H(m) ((m)*60)
 #define S(name, body) if(!strcmp(n,name)){ body; w->unlocked=toys_unlocked(w->worn_hours); return 1; }

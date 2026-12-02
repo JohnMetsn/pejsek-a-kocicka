@@ -34,7 +34,7 @@ static const uint8_t SPR_catJump_px[] = {16,1,0,0,0,1,0,16,21,17,97,0,0,1,97,16,
 static const Sprite SPR_catJump = {16, 17, SPR_catJump_px};
 
 // 5x7 font: 7 bytes per glyph, bit 4 = leftmost column
-static const char FONT_CHARS[] = "0123456789: -\177ABCDEFGHIKLMNOPRSTUWYXVJ!?.ZQ',+%/\001\002*=";
+static const char FONT_CHARS[] = "0123456789: -\177ABCDEFGHIKLMNOPRSTUWYXVJ!?.ZQ',+%/\001\002*=\003\004\005";
 static const uint8_t FONT_GLYPHS[][7] = {
   {14,17,19,21,25,17,14}, // 0
   {4,12,4,4,4,4,14}, // 1
@@ -88,6 +88,9 @@ static const uint8_t FONT_GLYPHS[][7] = {
   {7,5,5,4,28,28,8}, // note
   {0,4,21,14,21,4,0}, // *
   {0,0,31,0,31,0,0}, // =
+  {4,10,4,14,17,31,17}, // A-ring
+  {10,0,14,17,31,17,17}, // A-umlaut
+  {10,0,14,17,17,17,14}, // O-umlaut
 };
 
 // rnd(i) from world-v8.js, value * 65536

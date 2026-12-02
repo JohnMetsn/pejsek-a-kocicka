@@ -150,6 +150,10 @@ const EXTRA_G = {
 '\u0002':['..###','..#.#','..#.#','..#..','###..','###..','.#...'],
 '*':['.....','..#..','#.#.#','.###.','#.#.#','..#..','.....'],
 '=':['.....','.....','#####','.....','#####','.....','.....'],
+// 1.1 Swedish: \003 Å, \004 Ä, \005 Ö (the letter squeezed to make room for the ring / dots)
+'\u0003':['..#..','.#.#.','..#..','.###.','#...#','#####','#...#'],
+'\u0004':['.#.#.','.....','.###.','#...#','#####','#...#','#...#'],
+'\u0005':['.#.#.','.....','.###.','#...#','#...#','#...#','.###.'],
 };
 const NAMES = Object.keys(SPR);
 const ALL = Object.keys(SPR);
@@ -208,11 +212,11 @@ for (const name of ALL) {
 Object.assign(G, EXTRA_G);
 const chars = Object.keys(G);
 out += '\n// 5x7 font: 7 bytes per glyph, bit 4 = leftmost column\n';
-out += 'static const char FONT_CHARS[] = "' + chars.map((c) => (c === '°' ? '\\177' : c === '\u0001' ? '\\001' : c === '\u0002' ? '\\002' : c === "'" ? "'" : c)).join('') + '";\n';
+out += 'static const char FONT_CHARS[] = "' + chars.map((c) => (c === '°' ? '\\177' : c === '\u0001' ? '\\001' : c === '\u0002' ? '\\002' : c === '\u0003' ? '\\003' : c === '\u0004' ? '\\004' : c === '\u0005' ? '\\005' : c === "'" ? "'" : c)).join('') + '";\n';
 out += 'static const uint8_t FONT_GLYPHS[][7] = {\n';
 for (const c of chars) {
   const rows = G[c].map((r) => { let v = 0; for (let i = 0; i < 5; i++) if (r[i] === '#') v |= 1 << (4 - i); return v; });
-  out += `  {${rows.join(',')}}, // ${c === '\u0001' ? 'heart' : c === '\u0002' ? 'note' : c}\n`;
+  out += `  {${rows.join(',')}}, // ${c === '\u0001' ? 'heart' : c === '\u0002' ? 'note' : c === '\u0003' ? 'A-ring' : c === '\u0004' ? 'A-umlaut' : c === '\u0005' ? 'O-umlaut' : c}\n`;
 }
 out += '};\n';
 // the concept's hash rnd(i) = frac(sin(i*127.1+311.7)*43758.5453), as 16-bit fractions

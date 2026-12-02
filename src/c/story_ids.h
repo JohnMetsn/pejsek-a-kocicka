@@ -70,3 +70,6 @@
 #define SID_EASTER 65
 #define SID_SWAP 66
 #define SID_COUNT 67
+// per story: the holiday it belongs to (0 = any day), and whether it is in the newest pack
+static const uint8_t STORY_HOL[STORY_COUNT] __attribute__((unused)) = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
+static const uint8_t STORY_NEW[STORY_COUNT] __attribute__((unused)) = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};

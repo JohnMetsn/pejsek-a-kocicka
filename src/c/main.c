@@ -19,7 +19,8 @@ typedef struct {
   uint8_t unused2;   // was fps; the animation runs at FPS
 } Settings;
 
-enum { PK_FORMAT = 1, PK_SETTINGS = 2, PK_WORN = 3, PK_WEATHER = 4, PK_GLANCE = 5, PK_SEEN = 6 };
+enum { PK_FORMAT = 1, PK_SETTINGS = 2, PK_WORN = 3, PK_WEATHER = 4, PK_GLANCE = 5, PK_SEEN = 6, PK_PACK = 7 };
+#define PACK_ID 11  // bump with every story pack: 11 = 1.1 (the first run of a new pack restarts its 14 priority days)
 #define FORMAT_VERSION 1
 
 typedef struct {
@@ -35,6 +36,7 @@ static bool s_music;
 static uint16_t s_glance;      // glances so far
 static uint32_t s_seen;        // toys already unwrapped in front of the wearer
 static int16_t s_celebrate = -1;
+static int32_t s_pack_day;     // day number (time/86400) this pack first ran
 
 static void settings_default(void) { s_set = (Settings){3, 6, 1, 7, 0, 0, 0, 10}; }
 static void save_all(void) {
@@ -55,6 +57,12 @@ static void load_all(void) {
   if (persist_exists(PK_GLANCE)) s_glance = (uint16_t)persist_read_int(PK_GLANCE);
   if (persist_exists(PK_SEEN)) s_seen = (uint32_t)persist_read_int(PK_SEEN);
   else s_seen = toys_unlocked((int)(s_worn_s / 3600)) & ~((1u << TOY_KITE) | (1u << TOY_BUBBLES));  // upgrade: show recent ones
+  {  // the story pack's priority window: remember the first day this pack ran
+    int32_t pk[2] = {0, 0};
+    if (persist_exists(PK_PACK)) persist_read_data(PK_PACK, pk, sizeof pk);
+    if (pk[0] != PACK_ID) { pk[0] = PACK_ID; pk[1] = (int32_t)(time(NULL) / 86400); persist_write_data(PK_PACK, pk, sizeof pk); }
+    s_pack_day = pk[1];
+  }
   if (s_set.anim_s < 3 || s_set.anim_s > 12) s_set.anim_s = 6;
 }
 
@@ -175,6 +183,7 @@ static void build_world(World *w) {
   w->bubbles_on = s_set.bubbles;
   w->nudge = s_nudge;
   w->force_toy = -1;
+  w->pack_days = (int16_t)((int32_t)(time(NULL) / 86400) - s_pack_day);
   // the weather unknown: keep the logic sane, show no number
   int32_t base = s_anim ? s_anim_base : still_t();
   int32_t el = s_anim ? (int32_t)(now_ms() - s_anim_start) : 0;
@@ -288,7 +297,7 @@ static int s_look_ysum;      // y over the first 3 facing samples
 // The forearm comes up when you look, so the watch tilts towards your face (y low). Lying on a desk
 // or on the keyboard it leans the other way. Measured on a Time 2 for Kasumi 1.0.4 (2026-12-01): ten
 // deliberate glances had y from -742 to +363; every false start while typing had y from +676 to +820.
-#define GLANCE_MAX_Y 500
+#define GLANCE_MAX_Y 600  // margin between glances (max +363) and typing (min +676)
 static bool asleep(void) {
 #if defined(PBL_HEALTH)
   return (health_service_peek_current_activities() & (HealthActivitySleep | HealthActivityRestfulSleep)) != 0;
@@ -316,7 +325,12 @@ static void accel_handler(AccelData *d, uint32_t n) {
     if (s_look_run < 3) s_look_ysum = (s_look_run ? s_look_ysum : 0) + d[i].y;
     if (++s_look_run >= 4 && s_look_armed) {
       s_look_armed = false;
-      bool raised = s_down_ago <= RAISE_SAMPLES + s_look_run && s_look_ysum / 3 < GLANCE_MAX_Y;
+      // 1.0.1 also required the screen to have faced away within 2 s. That missed every glance that
+      // started with the watch already face up (arm on a desk, lap or keyboard), so the owner had to
+      // shake the wrist. The tilt alone separates glances from typing; a watch lying still on a desk
+      // stays "facing" and is not re-armed, so it does not replay either.
+      bool raised = s_look_ysum / 3 < GLANCE_MAX_Y;
+      (void)RAISE_SAMPLES;
       time_t now = time(NULL);
       if (raised && now - s_last_trigger >= 3 && !asleep()) { s_last_trigger = now; start_animation(true, false); }
     }

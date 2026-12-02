@@ -650,6 +650,8 @@ static int plat_f(int i, int f) {
   return f == 0 ? S.si->plat[i].x0 : f == 1 ? S.si->plat[i].x1 : S.si->plat[i].y;
 }
 // one builtin: args a[0..argc), results pushed through r[] (returns how many)
+#include "story_packs.h"  // 1.1: props drawn by the story packs (src/c/props_*.inc)
+
 static int vcall(int f, const int32_t *a, int32_t *r) {
   Box b;
   switch (f) {
@@ -733,6 +735,7 @@ static int vcall(int f, const int32_t *a, int32_t *r) {
     case F_p_sleep_emptybed: p_sleep_emptybed(a[0], a[1], a[2], a[3]); return 0;
     case F_p_moth_bug: p_moth_bug(a[0], a[1], a[2]); return 0;
     case F_p_snack_fish: p_snack_fish(a[0], a[1], a[2]); return 0;
+    PACK_DISPATCH
     default: return 0;
   }
   r[0] = b.x; r[1] = b.y; r[2] = b.w; r[3] = b.h;
@@ -1032,13 +1035,27 @@ static int choose(uint16_t g, uint32_t c) {
   return k_id;
 }
 static int choose_raw(uint16_t g, uint32_t c) {
-  uint8_t gen[N_STORIES], spc[N_STORIES];
-  int ng = 0, ns = 0;
+  uint8_t gen[N_STORIES], spc[N_STORIES], hol[N_STORIES], nw[N_STORIES];
+  int ng = 0, ns = 0, nh = 0, nn = 0;
+  const int today = S.w ? S.w->holiday : 0;
   for (int i = 0; i < N_STORIES; i++) {
+    if (STORY_HOL[i] && STORY_HOL[i] != today) continue;  // a holiday story plays only on its day
     Story e;
     story_entry(i, &e);
     if (!valid(&e, c)) continue;
+    if (STORY_HOL[i]) { hol[nh++] = (uint8_t)i; continue; }
+    if (STORY_NEW[i]) nw[nn++] = (uint8_t)i;
     if ((e.lenf >> 12) & CTX) spc[ns++] = (uint8_t)i; else gen[ng++] = (uint8_t)i;
+  }
+  // 1.1: on a holiday every other glance is one of its own stories, in turn
+  if (nh && g % 2 == 0) return hol[(g / 2) % nh];
+  // the newest pack gets every other glance for its first 14 days, so people actually meet the new stories;
+  // stepped with a stride coprime to nn, so every new story comes round before any repeats
+  if (nn && S.w && S.w->pack_days >= 0 && S.w->pack_days < 14 && g % 2 == 1) {
+    uint32_t stride = 1;
+    static const uint8_t P[] = {7, 11, 13, 17, 19, 23, 29, 31};
+    for (unsigned k = 0; k < sizeof P; k++) if (nn % P[k]) { stride = P[k]; break; }
+    return nw[(uint32_t)((g / 2) * stride + (uint32_t)S.w->pack_days * 5u) % (uint32_t)nn];
   }
   if (ns) {
     int k = a_max(3, (11 + ns - 1) / ns);

@@ -38,6 +38,23 @@ Holiday holiday_for(int y, int m, int d) {
   if (m == 1 && d == 25) return HOL_RUR;
   if (m == 11 && dow_of(y, m, d) == 4 && d >= 22 && d <= 28) return HOL_THANKS;  // US: 4th Thursday
   if (m == 10 && dow_of(y, m, d) == 1 && d >= 8 && d <= 14) return HOL_THANKS;   // Canada: 2nd Monday
+  // 1.1: Swedish days (always on), St Patrick's Day, Lunar New Year
+  {  // Semmeldagen: Shrove Tuesday, 47 days before Easter Sunday
+    int doy_e = em == 3 ? 59 + ed : 90 + ed, leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    int doy = (m == 1 ? d : m == 2 ? 31 + d : m == 3 ? 59 + leap + d : 0), se = doy_e + leap - 47;
+    if (m <= 3 && doy == se) return HOL_SEMLA;
+  }
+  if (m == 4 && d == 30) return HOL_VALBORG;
+  if (m == 6 && d == 6) return HOL_SE_DAY;
+  if (m == 6 && dow_of(y, m, d) == 5 && d >= 19 && d <= 25) return HOL_MIDSOMMAR;  // Midsummer Eve
+  if (m == 8 && dow_of(y, m, d) == 5 && d >= 8 && d <= 14) return HOL_KRAFTSKIVA;  // a crayfish party: 2nd Friday of August
+  if (m == 10 && d == 4) return HOL_KANELBULLE;
+  if (m == 12 && d == 13) return HOL_LUCIA;
+  if (m == 3 && d == 17) return HOL_PATRICK;
+  {  // Lunar New Year (table)
+    static const uint8_t LNY[][2] = {{2, 17}, {2, 6}, {1, 26}, {2, 13}, {2, 3}, {1, 23}, {2, 11}, {1, 31}, {2, 19}, {2, 8}};  // 2026..2035
+    if (y >= 2026 && y <= 2035 && m == LNY[y - 2026][0] && d == LNY[y - 2026][1]) return HOL_LUNAR;
+  }
   return HOL_NONE;
 }
 
@@ -97,6 +114,16 @@ void plan_make(const World *w, Plan *p) {
     case HOL_CANADA: if (m >= 8 * 60 + 30) { set_act(p, SC_GARDEN, ACT_CANADA); if (m >= 20 * 60) sky_night(p); goto finish; } break;
     case HOL_HALLOWEEN: if (m >= 15 * 60) { set_act(p, SC_GARDEN, ACT_HALLOWEEN); p->phase = PH_DUSK; sky3(p, 0x550055, 0xAA5500, 0xFF5500); goto finish; } break;
     case HOL_THANKS: if (m >= 12 * 60) { set_act(p, SC_HOME, ACT_THANKS); p->evening = m >= 16 * 60; goto finish; } break;
+    // 1.1
+    case HOL_VALBORG: if (m >= 17 * 60) { set_act(p, SC_GARDEN, ACT_VALBORG); if (m >= 20 * 60) sky_night(p); goto finish; } break;  // spring bonfire
+    case HOL_SE_DAY: if (m >= 8 * 60 + 30 && m < 20 * 60) { set_act(p, SC_GARDEN, ACT_SE_DAY); goto finish; } break;
+    case HOL_MIDSOMMAR: if (m >= 8 * 60 + 30) { set_act(p, SC_GARDEN, ACT_MIDSOMMAR); goto finish; } break;  // the maypole, all day
+    case HOL_KRAFTSKIVA: if (m >= 17 * 60) { set_act(p, SC_GARDEN, ACT_KRAFTSKIVA); p->evening = true; if (m >= 20 * 60 + 30) sky_night(p); goto finish; } break;
+    case HOL_KANELBULLE: if (m >= 8 * 60 + 30 && m < 20 * 60) { set_act(p, SC_HOME, ACT_KANELBULLE); goto finish; } break;
+    case HOL_LUCIA: set_act(p, SC_HOME, ACT_LUCIA); p->evening = m < 9 * 60 || m >= 15 * 60; goto finish;  // candles all day
+    case HOL_SEMLA: if (m >= 8 * 60 + 30 && m < 20 * 60) { set_act(p, SC_HOME, ACT_SEMLA); goto finish; } break;
+    case HOL_PATRICK: if (m >= 8 * 60 + 30 && m < 21 * 60) { set_act(p, SC_GARDEN, ACT_PATRICK); goto finish; } break;
+    case HOL_LUNAR: if (m >= 8 * 60 + 30) { set_act(p, SC_GARDEN, ACT_LUNAR); if (m >= 19 * 60) sky_night(p); goto finish; } break;
     default: break;
   }
 
@@ -161,4 +188,19 @@ finish:
     if (w->wx == WX_RAIN || w->wx == WX_STORM) p->rain = true;
     if (w->wx == WX_SNOW) p->snowing = true;
   }
+}
+
+const char *holiday_name(Holiday h) {
+  static const char *const N[HOL_COUNT] = {"", "EASTER", "CZECH INDEPENDENCE DAY", "ST NICHOLAS", "CHRISTMAS", "NEW YEAR'S EVE",
+    "VALENTINE'S DAY", "4TH OF JULY", "CANADA DAY", "HALLOWEEN", "THANKSGIVING", "R.U.R. DAY",
+    "VALBORG", "SWEDISH NATIONAL DAY", "MIDSOMMAR", "KR\004FTSKIVA", "KANELBULLENS DAG", "LUCIA", "SEMMELDAGEN",
+    "ST PATRICK'S DAY", "LUNAR NEW YEAR"};
+  return h < HOL_COUNT ? N[h] : "";
+}
+const char *holiday_short(Holiday h) {
+  static const char *const N[HOL_COUNT] = {"", "EASTER", "28 OCTOBER", "MIKULAS", "CHRISTMAS", "NEW YEAR!",
+    "VALENTINE", "JULY 4TH", "CANADA DAY", "HALLOWEEN", "THANKS!", "R.U.R. DAY",
+    "VALBORG", "SVERIGE!", "MIDSOMMAR", "KR\004FTSKIVA", "KANELBULLE", "LUCIA", "SEMLA!",
+    "ST PATRICK", "LUNAR YEAR"};
+  return h < HOL_COUNT ? N[h] : "";
 }
