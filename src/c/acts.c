@@ -26,6 +26,7 @@
 #define C_MAG HX(0xAA00AA)
 #define C_PINK HX(0xFF0055)
 #define C_CYAN HX(0x00AAFF)
+#define C_SEB HX(0x0055AA)  // Swedish blue
 
 #define B2(x, y) actor_2x_begin((x), (y))
 #define E2() actor_2x_end()
@@ -34,7 +35,7 @@
 typedef struct { int16_t x0, x1, y; } Plat;
 // all frame state in one struct: one base address instead of a GOT entry per variable (smaller -fPIE code)
 static struct {
-  int W, H, GY, L, R, TOP, V, NP, TX0, TX1, TY, RBX, NOC;
+  int W, H, GY, L, R, TOP, V, NP, TX0, TX1, TY, RBX, NOC, MD;  // MD: mirror of mr() (+1 / -1)
   int32_t T;
   bool RND, CH, DF, KF;       // CH: draw the characters (false while a story plays)
   const World *WO;
@@ -58,6 +59,7 @@ static struct {
 #define TY F.TY
 #define RBX F.RBX
 #define NOC F.NOC
+#define MD F.MD
 #define T F.T
 #define RND F.RND
 #define CH F.CH
@@ -72,9 +74,10 @@ static struct {
 #define KID F.KID
 #define PLS F.PLS
 #define OC F.OC
+__attribute__((noinline)) static int xs(int pm) { return L + (int)((int32_t)(R - L) * pm / 1000); }  // stage x at per mille pm
 static void occ(int x0, int x1) { if (NOC < 12) { OC[NOC][0] = (int16_t)x0; OC[NOC][1] = (int16_t)x1; NOC++; } }
 
-#define XS(pm) (L + (int)((int32_t)(R - L) * (pm) / 1000))
+#define XS(pm) xs(pm)
 #define ST(x) ((RND ? 30 : 0) + (x))  // the scenes' 200 px stage (centred on round screens)
 #define RAD(mrad) ang_mrad(mrad)
 static inline int RN(int i, int n) { return (int)(((int32_t)rnd16(i) * n) >> 16); }
@@ -316,10 +319,15 @@ static void ca_flag(int x, int y, int w, int h, bool mir) {  // red | white | re
   int mx = x + (w - 7 + 1) / 2, my = y + (h - 7 + 1) / 2;
   for (int j = 0; j < 7; j++) for (int i = 0; i < 7; i++) if (MAPLE[j] & (0x40 >> i)) g_px(mx + i, my + j, C_RED);
 }
+static void se_flag(int x, int y, int w, int h, bool mir) {  // blue, yellow Nordic cross off-centre to the hoist: 5:2:9 x 4:2:4
+  int vx = (w * 5 + 8) / 16, vw = (w * 2 + 8) / 16;
+  g_rect(x, y, w, h, C_SEB);
+  g_rect(mir ? x + w - vx - vw : x + vx, y, vw, h, C_GOLD); g_rect(x, y + (h * 4 + 5) / 10, w, (h * 2 + 5) / 10, C_GOLD);
+}
 typedef void (*FlagFn)(int, int, int, int, bool);
-static const FlagFn FLAGS[3] = {cz_flag, us_flag, ca_flag};
+static const FlagFn FLAGS[4] = {cz_flag, us_flag, ca_flag, se_flag};
 // flag sizes: house (1x), bunting (1x), hand (2x)
-static const uint8_t FS[3][3][2] = {{{24, 16}, {12, 8}, {12, 8}}, {{25, 13}, {13, 13}, {17, 13}}, {{24, 12}, {16, 8}, {16, 8}}};
+static const uint8_t FS[4][3][2] = {{{24, 16}, {12, 8}, {12, 8}}, {{25, 13}, {13, 13}, {17, 13}}, {{24, 12}, {16, 8}, {16, 8}}, {{24, 15}, {16, 10}, {16, 10}}};
 static void flag(int kind, int size, int x, int y, bool mir) {
   int w = FS[kind][size][0], h = FS[kind][size][1];
   FLAGS[kind](x, y, w, h, mir);
@@ -641,15 +649,16 @@ static void a_flags(int kind) {
     put(SP_CAT_WALK, XS(220), GY, false); put(SP_DOG_ARMUP, XS(560), GY, false);
     hand(true, &x, &y);
     if (CH) { B2(x, y); g_rect(0, -26, 1, 30, C_DBRN); flag(kind, 2, 1, -26, false); E2(); }
-    if (kind == 0 && CH) {  // balloons for the 28th of October
-      static const uint8_t BC[3] = {HX(0xFF0000), HX(0xFFFFFF), HX(0x0055FF)};
+    if ((kind == 0 || kind == 3) && CH) {  // balloons for the 28th of October and the Swedish National Day
+      static const uint8_t BCS[2][3] = {{HX(0xFF0000), HX(0xFFFFFF), HX(0x0055FF)}, {HX(0x0055AA), HX(0xFFAA00), HX(0x0055AA)}};
+      const uint8_t *BC = BCS[kind == 3];
       int cx = KB.x + KB.w / 2;
       for (int k = 0; k < 3; k++) { int bx = cx - 14 + k * 14, byy = KB.y - 30 - (k % 2) * 8; g_line(cx, KB.y + 16, bx, byy, K); g_disc(bx, byy, 7, BC[k]); circle(bx, byy, 7, K); }
     }
   } else {
     int i = ppick(V / 3, 44);
     if (i >= 0) put(SP_CAT_ARMUP, (PLS[i].x0 + PLS[i].x1) / 2, PLS[i].y, false); else put(SP_CAT_ARMUP, XS(720), GY, true);
-    put(SP_DOG_ARMUP, XS(kind == 1 ? 520 : 300), GY, false);
+    put(SP_DOG_ARMUP, XS(kind == 1 ? 520 : kind == 3 ? 150 : 300), GY, false);
     hand_flag(true, kind); hand_flag(false, kind);
   }
 }
@@ -1033,6 +1042,333 @@ static void a_thanks(void) {
   }
 }
 
+// ---------------------------------------------------------------- 1.1: Swedish days, St Patrick's Day, Lunar New Year
+static const uint8_t FL4[4] = {HX(0xFF0000), HX(0xFFFF00), HX(0xFFFFFF), HX(0x0055FF)};  // wildflowers
+// Props as rect lists {x, y, w, h, colour index} (data is smaller than code): rl() at 2x inside B2, mirrored by MD
+// about the prop's own origin (ox, oy); crl() on a character (its sprite px, mirrored with it).
+enum { Q_K, Q_WH, Q_RED, Q_DRED, Q_ORA, Q_GOLD, Q_YEL, Q_SEB, Q_GRN, Q_DGRN, Q_PINK, Q_DGRY, Q_DBRN, Q_ALM };
+static const uint8_t QC[14] = {C_BLACK, C_WHITE, HX(0xFF0000), HX(0xAA0000), HX(0xFF5500), HX(0xFFAA00), HX(0xFFFF00), HX(0x0055AA),
+  HX(0x00AA00), HX(0x005500), HX(0xFF0055), HX(0x555555), HX(0x550000), HX(0xFFAA55)};
+typedef int8_t Q[5];
+static void rl(const Q *r, int n, int ox, int oy) {
+  for (; n-- > 0; r++) g_rect(ox + (MD < 0 ? 1 - (*r)[0] - (*r)[2] : (*r)[0]), oy + (*r)[1], (*r)[2], (*r)[3], QC[(*r)[4]]);
+}
+static void crl(bool dog, const Q *r, int n, int x, int y) { for (; n-- > 0; r++) crect(dog, x + (*r)[0], y + (*r)[1], (*r)[2], (*r)[3], QC[(*r)[4]]); }
+static const Q Q_HATS[12] = {  // the St Patrick's top hat; the Swedish student cap
+  {0, -8, 9, 7, Q_K}, {-2, -2, 13, 3, Q_K}, {1, -7, 7, 6, Q_GRN}, {-1, -1, 11, 1, Q_DGRN}, {1, -2, 7, 1, Q_K}, {4, -2, 1, 1, Q_GOLD},
+  {0, -5, 9, 4, Q_K}, {0, -2, 11, 3, Q_K}, {1, -4, 7, 3, Q_WH}, {0, -1, 10, 1, Q_K}, {1, -2, 7, 1, Q_K}, {4, -2, 1, 1, Q_GOLD}};
+static const Q Q_LANT[14] = {  // a red lantern; a paper moon's cap and face
+  {-2, 0, 5, 2, Q_GOLD}, {-4, 2, 9, 7, Q_K}, {-3, 1, 7, 9, Q_K}, {-3, 2, 7, 7, Q_RED}, {-1, 2, 1, 7, Q_DRED}, {1, 2, 1, 7, Q_DRED}, {-2, 9, 5, 2, Q_GOLD}, {0, 11, 1, 3, Q_GOLD},
+  {-1, 0, 3, 1, Q_K}, {-1, 4, 1, 1, Q_K}, {1, 4, 1, 1, Q_K}, {-1, 6, 1, 1, Q_K}, {1, 6, 1, 1, Q_K}, {0, 7, 1, 1, Q_K}};
+static const Q Q_BERRY[17] = {  // a bowl of strawberries and a strawberry cake
+  {-13, -3, 10, 3, Q_K}, {-12, -2, 8, 1, Q_WH}, {-12, -5, 2, 2, Q_RED}, {-12, -6, 1, 1, Q_GRN}, {-10, -6, 2, 2, Q_RED}, {-10, -7, 1, 1, Q_GRN},
+  {-8, -5, 2, 2, Q_RED}, {-8, -6, 1, 1, Q_GRN}, {-6, -6, 2, 2, Q_RED}, {-6, -7, 1, 1, Q_GRN},
+  {2, -6, 11, 6, Q_K}, {3, -5, 9, 4, Q_WH}, {3, -4, 9, 1, Q_PINK}, {3, -8, 2, 2, Q_RED}, {6, -8, 2, 2, Q_RED}, {9, -8, 2, 2, Q_RED}, {11, -8, 2, 2, Q_RED}};
+static const Q Q_CRAY[5] = {{-2, -2, 6, 3, Q_K}, {-1, -1, 4, 1, Q_RED}, {-3, -3, 2, 2, Q_RED}, {-3, 0, 2, 1, Q_RED}, {3, -1, 2, 1, Q_DRED}};
+static const Q Q_LUSSE[6] = {{-1, -5, 6, 4, Q_K}, {0, -4, 4, 1, Q_GOLD}, {1, -3, 3, 1, Q_GOLD}, {0, -2, 4, 1, Q_GOLD}, {0, -4, 1, 1, Q_DBRN}, {3, -2, 1, 1, Q_DBRN}};
+static const Q Q_WAND[4] = {{0, -10, 1, 11, Q_K}, {-3, -13, 7, 1, Q_GOLD}, {0, -16, 1, 7, Q_GOLD}, {-1, -14, 3, 3, Q_YEL}};
+static const Q Q_BAKE[8] = {  // the flour bag; rolled-out dough
+  {-4, -8, 9, 8, Q_K}, {-3, -7, 7, 6, Q_WH}, {-2, -11, 5, 4, Q_K}, {-1, -10, 3, 2, Q_WH}, {-1, -8, 3, 1, Q_K}, {-3, -5, 7, 2, Q_SEB},
+  {-9, -3, 16, 3, Q_K}, {-8, -2, 14, 1, Q_ALM}};
+static const Q Q_SEMLA[9] = {{-3, -4, 7, 4, Q_K}, {-2, -3, 5, 2, Q_GOLD}, {-4, -7, 9, 3, Q_K}, {-3, -6, 7, 2, Q_WH}, {-2, -5, 1, 1, Q_ALM},
+  {-2, -9, 5, 3, Q_K}, {-1, -8, 3, 1, Q_GOLD}, {-1, -9, 1, 1, Q_WH}, {1, -9, 1, 1, Q_WH}};
+static const Q Q_POT[13] = {  // the gold heap (then the black pot), the rim and feet
+  {-6, -14, 13, 4, Q_K}, {-4, -16, 9, 2, Q_K}, {-5, -13, 11, 3, Q_GOLD}, {-3, -15, 7, 2, Q_GOLD},
+  {-4, -13, 1, 1, Q_YEL}, {-2, -15, 1, 1, Q_YEL}, {0, -13, 1, 1, Q_YEL}, {2, -15, 1, 1, Q_YEL}, {4, -13, 1, 1, Q_YEL},
+  {-7, -10, 15, 2, Q_DGRY}, {-5, -1, 2, 2, Q_K}, {4, -1, 2, 2, Q_K}, {-3, -6, 1, 1, Q_DGRY}};
+static const Q Q_DRAGON[24] = {
+  {-12, -13, 4, 14, Q_K}, {-11, -12, 2, 12, Q_GOLD}, {-8, -14, 15, 12, Q_K}, {-7, -13, 13, 10, Q_RED},       // mane, head
+  {5, -10, 8, 8, Q_K}, {6, -9, 6, 6, Q_RED}, {10, -8, 1, 1, Q_K}, {-7, -3, 19, 4, Q_K}, {-6, -2, 17, 2, Q_GOLD},  // snout, jaw
+  {5, -3, 1, 1, Q_WH}, {7, -3, 1, 1, Q_WH}, {9, -3, 1, 1, Q_WH}, {11, -3, 1, 1, Q_WH},                          // teeth
+  {-2, -17, 7, 7, Q_K}, {-1, -16, 5, 5, Q_WH}, {2, -15, 2, 2, Q_K}, {-7, -19, 2, 6, Q_GOLD}, {-4, -20, 2, 4, Q_GOLD},  // eye, horns
+  {-5, 1, 2, 2, Q_WH}, {-2, 1, 2, 2, Q_WH}, {1, 1, 2, 2, Q_WH}, {4, 1, 2, 2, Q_WH}, {7, 1, 2, 2, Q_WH}, {-11, 0, 3, 1, Q_K}};
+static const Q Q_LNY[14] = {  // the firecracker string; a red envelope
+  {0, 0, 1, 14, Q_K}, {-3, 2, 3, 2, Q_RED}, {-1, 2, 1, 1, Q_GOLD}, {1, 5, 3, 2, Q_RED}, {1, 5, 1, 1, Q_GOLD}, {-3, 8, 3, 2, Q_RED}, {-1, 8, 1, 1, Q_GOLD},
+  {1, 11, 3, 2, Q_RED}, {1, 11, 1, 1, Q_GOLD}, {-3, 14, 3, 2, Q_RED}, {-1, 14, 1, 1, Q_GOLD},
+  {-3, -8, 6, 8, Q_K}, {-2, -7, 4, 6, Q_RED}, {-1, -5, 2, 2, Q_GOLD}};
+// the top of a character's head in its own sprite px (left end x, top row y); false = no head wear now
+static bool headtop(bool dog, int *x, int *y) {
+  SprId id = dog ? DID : KID;
+  *x = id == SP_DOG_LIE ? 24 : dog ? 3 : 2;
+  *y = id == SP_DOG_LIE ? 15 : id == SP_DOG_SIT ? 8 : id == SP_CAT_SIT ? 5 : dog ? 2 : 3;
+  return CH && id != SP_CAT_LIE && (dog ? DB.w : KB.w);
+}
+enum { HW_FLOWERS, HW_CANDLES, HW_STAR, HW_PAPER, HW_TOPHAT, HW_CAP };
+static void headwear(bool dog, int kind) {
+  int x, y;
+  if (!headtop(dog, &x, &y)) return;
+  if (kind <= HW_CANDLES) {  // a wreath: midsummer flowers, or lingonberry leaves with four lit candles (Lucia)
+    if (kind) for (int i = 0; i < 4; i++) { int cx = x + 1 + i * 2; crect(dog, cx - 1, y - 6, 3, 5, K); crect(dog, cx, y - 5, 1, 4, WH); crect(dog, cx, y - 7, 1, 2, C_YEL); crect(dog, cx, y - 8, 1, 1, C_ORA); }
+    crect(dog, x - 1, y - 2, 11, 3, K); crect(dog, x, y - 1, 9, 1, kind ? C_DGRN : C_GRN);
+    for (int i = 0; i < 5; i++) crect(dog, x + i * 2, y - 2 + (i & 1), 1, 1, kind ? C_RED : FL4[(i + dog) % 4]);
+  } else if (kind <= HW_PAPER) {  // a cone: the star boy's tall white hat with gold stars, or a party paper hat
+    int n = kind == HW_STAR ? 11 : 7;
+    crect(dog, x + 4, y - n - 1, 1, 1, K);
+    for (int j = 0; j < n; j++) {
+      int hw = j * 3 / n, yy = y - n + j;
+      crect(dog, x + 3 - hw, yy, 2 * hw + 3, 1, K);
+      crect(dog, x + 4 - hw, yy, 2 * hw + 1, 1, kind == HW_STAR ? WH : (j / 2) % 2 ? C_YEL : dog ? C_BLU : C_PINK);
+    }
+    if (kind == HW_STAR) { crect(dog, x + 4, y - 8, 1, 1, C_GOLD); crect(dog, x + 3, y - 4, 1, 1, C_GOLD); crect(dog, x + 5, y - 3, 1, 1, C_GOLD); }
+  } else {  // a brimmed hat: the green St Patrick's top hat, or the white Swedish student cap (Valborg)
+    crl(dog, Q_HATS + (kind == HW_TOPHAT ? 0 : 6), 6, x, y);
+  }
+}
+// a white gown with a red sash (Lucia and the star boy); standing poses only
+static void gown(bool dog) {
+  SprId id = dog ? DID : KID;
+  if (id == SP_DOG_SIT || id == SP_DOG_LIE || id == SP_CAT_SIT || id == SP_CAT_LIE) return;
+  int cx = dog ? 8 : 6;
+  for (int j = 0; j < 9; j++) { int hw = 2 + j / 3; crect(dog, cx - hw - 1, 10 + j, 2 * hw + 3, 1, K); crect(dog, cx - hw, 10 + j, 2 * hw + 1, 1, WH); }
+  crect(dog, cx - 4, 19, 9, 1, K); crect(dog, cx - 2, 13, 5, 1, C_RED);
+}
+// a dab of cream or flour on the doggy's nose
+static void nose_dab(void) {
+  int oy = DID == SP_DOG_SIT ? 6 : 0;
+  if (DID != SP_DOG_LIE) { crect(true, 14, 2 + oy, 4, 4, K); crect(true, 15, 3 + oy, 2, 2, WH); }
+}
+// a table of our own (garden), 2x, with an optional cloth; sets TX0..TX1 @ TY
+static void table_own(int c, uint8_t cloth) {
+  TX0 = c - 30; TX1 = c + 29; TY = GY - 24; occ(TX0, TX1);
+  B2(TX0, TY);
+  g_box(0, 0, 30, 3, C_BRN); g_rect(2, 3, 2, 9, C_DBRN); g_rect(26, 3, 2, 9, C_DBRN);
+  if (cloth) { g_box(-1, 0, 32, 5, cloth); for (int i = 1; i < 30; i += 4) g_rect(i, 1, 2, 3, cloth == WH ? C_PINK : WH); }
+  E2();
+}
+static void sit_pair(void) { put(SP_DOG_SIT, TX0 - 16, GY, false); put(SP_CAT_SIT, TX1 + 16, GY, true); }  // at the table
+static void plate(int x, int w) { g_rect(x - w, -1, 2 * w, 1, WH); g_px(x - w - 1, -1, K); g_px(x + w, -1, K); }
+// a sagging string across the sky band: moon-faced paper lanterns (0), red lanterns (1), green pennants (2)
+static void garland(int y0, int kind) {
+  static const uint8_t PEN[3] = {HX(0x00AA00), HX(0xFFFFFF), HX(0x55AA00)};
+  int step = kind == 2 ? 14 : 30;
+  for (int x = 0; x < W; x++) g_px(x, y0 + sa((int32_t)x * 32768 / W, 8), K);
+  for (int k = 0, x = W / 2 - (W / 2 / step) * step; x < W; x += step, k++) {
+    int y = y0 + sa((int32_t)x * 32768 / W, 8), sw = WO->look ? sn(1800, k * 9000, 1) : 0;
+    if (x < a_vis_l(y + 24) + 9 || x > a_vis_r(y + 24) - 9) continue;
+    if (kind == 2) { for (int j = 0; j < 9; j++) g_rect(x - 5 + j / 2, y + j, 11 - j / 2 * 2, 1, PEN[k % 3]); continue; }
+    B2(x + sw, y);
+    MD = 1;
+    if (!kind) { g_disc(0, 5, 4, K); g_disc(0, 5, 3, k % 2 ? C_GOLD : C_YEL); }  // kraftskiva: a smiling paper moon
+    rl(Q_LANT + (kind ? 0 : 8), kind ? 8 : 6, 0, 0);  // Lunar New Year: a red lantern with gold caps and a tassel
+    E2();
+  }
+}
+// sparks rising (bonfire, firecrackers): logical px inside B2, above (0, 0)
+static void sparks(int n, int spread, int rise) {
+  for (int k = 0; k < n; k++) {
+    int ph = (int)((T / 30 + k * 23) % rise);
+    g_px((k * 7) % (2 * spread + 1) - spread + sn(2500, k * 7000, 2), -ph, k % 3 ? C_YEL : WH);
+  }
+}
+
+// MIDSOMMAR: the maypole, flower crowns, strawberries
+static void maypole(int x) {
+  int h = (GY - TOP - 28) / 2, by = -h + 7;  // logical; the top stays under the holiday ribbon
+  occ(x - 12, x + 12);
+  B2(x, GY);
+  g_rect(-2, -h, 5, h, K); g_rect(-1, -h + 1, 3, h - 1, C_GRN);
+  for (int j = -h + 2; j < -2; j += 3) { g_px(j & 1, j, C_DGRN); g_px(1 - (j & 1), j + 1, FL4[(j + 99) % 4]); }
+  for (int s = -1; s <= 1; s += 2) {  // the two wreaths hanging from the cross bar, ribbons streaming
+    int cx = s * 11, cy = by + 9;
+    circle(cx, cy, 6, K); circle(cx, cy, 5, C_DGRN); circle(cx, cy, 4, C_GRN); circle(cx, cy, 3, K);
+    g_line(s * 14, by + 2, s * 16 + sn(2000, s * 9000, 2), by + 22, C_SEB); g_line(s * 13, by + 2, s * 15 + sn(2000, s * 9000, 2), by + 22, C_YEL);
+  }
+  g_rect(-15, by - 1, 31, 4, K); g_rect(-14, by, 29, 2, C_GRN);
+  for (int i = -13; i < 15; i += 3) g_px(i, by + (i & 1), FL4[(i + 40) % 4]);
+  g_rect(-1, -h - 3, 3, 3, K); g_px(0, -h - 2, C_YEL);
+  g_line(1, -h + 1, 7, -h + 4, C_SEB); g_line(1, -h + 2, 7, -h + 5, C_YEL);
+  for (int k = 0; k < 7; k++) { int fx = -9 + k * 3; g_rect(fx, -2 - (k & 1), 1, 2 + (k & 1), C_DGRN); g_px(fx, -3 - (k & 1), FL4[k % 4]); }  // wildflowers at the foot
+  E2();
+}
+static void strawberries(void) {  // a cake and a bowl of strawberries on the table
+  B2((TX0 + TX1) / 2, TY); MD = 1; rl(Q_BERRY, 17, 0, 0); E2();
+}
+static void a_midsommar(void) {
+  int v = V % 3, x, y, mx = XS(v == 0 ? 500 : v == 1 ? 260 : 740);
+  maypole(mx);
+  if (v) { table_own(XS(v == 1 ? 780 : 250), WH); strawberries(); }
+  if (v == 0) { put(SP_DOG_ARMUP, mx - 48, GY, false); put(SP_CAT_ARMUP, mx + 46, GY, true); }  // dancing round the pole
+  else if (v == 1) {
+    put(SP_DOG_ARMUP, mx + 44, GY, false); hand(true, &x, &y);
+    if (CH) { B2(x, y); for (int k = 0; k < 4; k++) { g_line(0, 2, -2 + k * 2, -5, C_DGRN); g_rect(-3 + k * 2, -7 - (k & 1), 2, 2, FL4[k]); } E2(); }  // a bouquet
+    put(SP_CAT_SIT, TX1 + 16, GY, true);
+  } else { put(SP_CAT_SIT, TX1 + 16, GY, false); put(SP_DOG_LIE, mx + 52, GY, true); }
+  headwear(true, HW_FLOWERS); headwear(false, HW_FLOWERS);
+}
+
+// VALBORG: the spring bonfire
+static void bonfire(int x) {
+  occ(x - 30, x + 30);
+  B2(x, GY);
+  for (int i = -16; i <= 16; i++) { int e = ell(i, 16, 8); g_rect(i, -e, 1, e + 1, i & 1 ? C_DBRN : C_BRN); g_px(i, -e - 1, K); }  // the brushwood pile
+  static const uint8_t FC[3] = {HX(0xFF0000), HX(0xFF5500), HX(0xFFFF00)};
+  for (int l = 0; l < 3; l++) {
+    int h = 30 - l * 8, wm = 11 - l * 3;
+    for (int j = 0; j < h; j++) {
+      int w = wm * (h - j) / h + ((j * 7 + l * 3) % 4 == 0), wb = sa(ang_t(T, 7000) + j * 5000 + l * 20000, 1 + j / 10);
+      g_rect(-w + wb, -5 - j, 2 * w + 1, 1, FC[l]);
+    }
+  }
+  for (int k = 0; k < 7; k++) g_line(-14 + k * 5, -1 - (k & 1) * 3, -9 + k * 3, -9 - (k % 3) * 2, k & 1 ? K : C_DBRN);  // branches sticking out
+  B2(x, GY - 70); sparks(12, 12, 24); E2();
+  E2();
+}
+static void a_valborg(void) {
+  int v = V % 3, bx = XS(v == 1 ? 560 : 480);
+  bonfire(bx);
+  if (v == 0) { put(SP_DOG_ARMUP, bx - 58, GY, false); put(SP_CAT_ARMUP, bx + 54, GY, true); if (CH) notes(KB.x - 14, KB.y - 4); }
+  else if (v == 1) { put(SP_DOG_SIT, bx - 56, GY, false); put(SP_CAT_STAND, bx + 52, GY, true); }
+  else { put(SP_CAT_SIT, bx - 52, GY, false); put(SP_DOG_LIE, bx + 64, GY, true); }
+  headwear(false, HW_CAP);
+}
+
+// KRAFTSKIVA: moon lanterns, paper hats, crayfish
+static void crayfish(int x, int y, int d) {  // logical, facing d
+  MD = d; rl(Q_CRAY, 5, x, y);
+}
+static void a_kraftskiva(void) {
+  int v = V % 3, x, y;
+  garland(TOP + 22, 0);
+  table_own(XS(v == 1 ? 560 : v == 2 ? 440 : 500), C_RED);
+  B2((TX0 + TX1) / 2, TY);
+  plate(0, 13);
+  for (int k = 0; k < 5; k++) crayfish(-9 + k * 4, -2 - (k & 1) * 2, k & 1 ? 1 : -1);
+  g_rect(10, -6, 2, 5, C_CYAN); g_rect(-12, -6, 2, 5, C_CYAN);  // two little glasses
+  E2();
+  if (v == 0) sit_pair();
+  else if (v == 1) {
+    put(SP_DOG_ARMUP, TX0 - 22, GY, false); hand(true, &x, &y);
+    if (CH) { B2(x, y - 2); crayfish(0, 0, -1); E2(); }
+    put(SP_CAT_STAND, TX1 + 18, GY, true); if (CH) notes(TX1 - 10, KB.y - 6);
+  } else {
+    put(SP_CAT_ARMUP, TX1 + 18, GY, true); put(SP_DOG_SIT, TX0 - 16, GY, false);
+  }
+  headwear(true, HW_PAPER); headwear(false, HW_PAPER);
+}
+
+// LUCIA: candle crown, star boy, saffron buns, candlelight
+static void a_lucia(void) {
+  int v = V % 3, x, y;
+  table(500);
+  int tc = (TX0 + TX1) / 2;
+  B2(tc, TY); plate(0, 7); MD = 1; rl(Q_LUSSE, 6, -6, 0); rl(Q_LUSSE, 6, 2, 0); rl(Q_LUSSE, 6, -2, -4); candle(-11, 0); candle(11, 0); circle(-11, -12, 4, C_GOLD); circle(11, -12, 4, C_GOLD); E2();  // saffron buns, candlelight
+  if (v == 0) { put(SP_CAT_WALK, TX0 - 22, GY, false); put(SP_DOG_ARMUP, KB.x - 22, GY, false); }  // the procession
+  else if (v == 1) { put(SP_CAT_STAND, TX1 + 20, GY, true); put(SP_DOG_ARMUP, TX0 - 20, GY, false); }
+  else sit_pair();
+  gown(false); gown(true);
+  if (CH && DID == SP_DOG_ARMUP) {  // the star on a stick
+    hand(true, &x, &y);
+    B2(x, y); MD = 1; rl(Q_WAND, 4, 0, 0); E2();
+  }
+  headwear(true, HW_STAR);
+  headwear(false, HW_CANDLES);
+}
+
+// KANELBULLENS DAG: baking cinnamon buns
+static void bun_tray(int n) {  // logical, centred on (0, 0)
+  g_rect(-n * 4 - 1, -1, n * 8 + 2, 1, C_DGRY); g_rect(-n * 4, -2, n * 8, 1, WH);
+  for (int k = 0; k < n; k++) {  // golden knots with a dark cinnamon swirl and pearl sugar
+    int bx = (2 * k - n + 1) * 7 / 2;
+    g_disc(bx, -4, 3, K); g_disc(bx, -4, 2, C_GOLD); g_rect(bx - 1, -5, 2, 1, C_BRN); g_px(bx + 1, -4, C_BRN); g_px(bx - 1, -3, C_BRN); g_px(bx, -4, C_DBRN);
+    g_px(bx - 1, -6, WH); g_px(bx + 2, -5, WH);
+  }
+}
+static void a_kanelbulle(void) {
+  int v = V % 3, x, y;
+  table(500);
+  int tc = (TX0 + TX1) / 2;
+  MD = 1;
+  B2(tc, TY);
+  if (v != 1) bun_tray(3);
+  else { rl(Q_BAKE + 6, 2, 0, 0); for (int i = -7; i < 6; i += 4) g_px(i, -2, C_BRN); }  // rolled-out dough with cinnamon
+  E2();
+  if (v) { B2(TX0 + 12 - (v == 1) * 6, TY); rl(Q_BAKE, 6, 0, 0); E2(); }  // the flour bag
+  if (v == 0) {
+    put(SP_DOG_ARMUP, TX1 + 22, GY, true); hand(true, &x, &y);
+    if (CH) { B2(x + (DF ? -14 : 14), y + 6); bun_tray(2); steam(-3, -8); steam(2, -9); E2(); }
+    put(SP_CAT_SIT, TX0 - 16, GY, false);
+  } else if (v == 1) {
+    put(SP_CAT_ARMUP, TX1 + 18, GY, true); hand(false, &x, &y);
+    if (CH) { g_rect(x - 10, y - 2, 20, 4, K); g_rect(x - 9, y - 1, 18, 2, HX(0xFFAA55)); }  // rolling pin
+    put(SP_DOG_SIT, TX0 - 16, GY, false); nose_dab();
+  } else { put(SP_DOG_SIT, TX0 - 16, GY, false); put(SP_CAT_SIT, TX1 + 16, GY, true); nose_dab(); }
+}
+
+// SEMMELDAGEN: semlor with cream and almond paste
+static void semla(int x) { MD = 1; rl(Q_SEMLA, 9, x, 0); }  // bun, almond paste, a thick layer of cream, the lid dusted with sugar
+static void a_semla(void) {
+  int v = V % 3, x, y;
+  table(500);
+  B2((TX0 + TX1) / 2, TY); plate(0, 12); semla(-8); semla(8); if (v != 1) semla(0); E2();
+  if (v == 0) sit_pair();
+  else if (v == 1) {
+    put(SP_DOG_ARMUP, TX0 - 20, GY, false); hand(true, &x, &y);
+    if (CH) { B2(x, y + 4); semla(0); E2(); }
+    cat_up(V / 3, 860);
+  } else { put(SP_DOG_LIE, TX0 - 36, GY, false); put(SP_CAT_SIT, TX1 + 16, GY, true); }
+  nose_dab();
+}
+
+// ST PATRICK'S DAY: green bunting, shamrocks, green hats, a pot of gold
+static void shamrock(int x, int y) {  // three round leaves, outlined
+  static const int8_t LF[3][2] = {{-2, 0}, {2, 0}, {0, -2}};
+  B2(x, y);
+  g_line(0, 1, 1, 4, K); g_line(1, 1, 2, 4, K);
+  for (int p = 0; p < 2; p++) for (int i = 0; i < 3; i++) g_disc(LF[i][0], LF[i][1], 2 - p, p ? C_GRN : K);
+  E2();
+}
+static void a_patrick(void) {
+  int v = V % 3, x, y, px = XS(v == 1 ? 640 : v == 2 ? 560 : 500);
+  garland(TOP + 22, 2);
+  for (int k = 0; k < 5; k++) {
+    int sy = TOP + 44 + RN(k + 12, a_max(1, GY - 100 - TOP)) - (WO->look ? (int)((T / 50 + k * 30) % 30) : 0);
+    shamrock(a_clamp(XS(80 + k * 210), a_vis_l(sy) + 10, a_vis_r(sy) - 10), sy);
+  }
+  if (v == 0) { put(SP_DOG_ARMUP, px - 50, GY, false); put(SP_CAT_ARMUP, px + 48, GY, true); }
+  else if (v == 1) {
+    put(SP_DOG_SIT, px + 44, GY, true);
+    put(SP_CAT_ARMUP, px - 60, GY, false); hand(false, &x, &y);
+    if (CH) { shamrock(x, y - 6); g_rect(x, y - 2, 2, 4, C_DGRN); }
+  } else { cat_up(V / 3, 820); put(SP_DOG_STAND, XS(920), GY, true); }
+  occ(px - 14, px + 14);
+  B2(px, GY);  // the pot of gold
+  MD = 1; rl(Q_POT, 9, 0, 0); g_disc(0, -5, 6, K); rl(Q_POT + 9, 4, 0, 0);
+  E2();
+  headwear(true, HW_TOPHAT); headwear(false, HW_TOPHAT);
+}
+
+// LUNAR NEW YEAR: red lanterns, the dragon, oranges and gold coins, firecrackers
+static void dragon(int x, int y, int d) {  // a lion-dance dragon head, jaw bottom at (x, y), the snout towards d
+  MD = d; B2(x, y); rl(Q_DRAGON, 24, 0, 0); E2();
+}
+static void a_lunar(void) {
+  int v = V % 3, x, y, ox = XS(v == 1 ? 500 : v == 2 ? 420 : 760);
+  garland(TOP + 22, 1);
+  {  // a string of firecrackers hanging from the lanterns, bursting
+    int fx = a_vis_r(TOP + 60) - 22, fy = TOP + 34;
+    MD = 1; B2(fx, fy); rl(Q_LNY, 11, 0, 0);
+    B2(fx, fy + 36); sparks(10, 5, 12); E2();
+  }
+  occ(ox - 16, ox + 16);
+  B2(ox, GY);  // mandarins and gold coins on a red plate
+  g_rect(-9, -2, 18, 2, K); g_rect(-8, -2, 16, 1, C_RED);
+  for (int k = 0; k < 4; k++) { int cx = -5 + k * 3 + (k == 3); g_disc(cx, -5 - (k == 1) * 3, 2, C_ORA); g_px(cx, -7 - (k == 1) * 3, C_GRN); }
+  for (int k = 0; k < 2; k++) { g_disc(10 + k * 4, -2, 2, C_GOLD); g_px(10 + k * 4, -2, C_DBRN); }
+  E2();
+  if (v == 0) {  // the doggy dances the dragon, kitty claps along
+    put(SP_DOG_WALK, ox - 70, GY, false);
+    crect(true, 4, 9, 10, 10, C_RED); for (int i = 0; i < 4; i++) crect(true, 5 + i * 2, 11 + (i & 1) * 3, 1, 1, C_GOLD);
+    if (CH) dragon(DB.x + (DF ? DB.w - 22 : 22), DB.y + 22, DF ? -1 : 1);
+    put(SP_CAT_ARMUP, ox + 40, GY, true);
+  } else if (v == 1) { put(SP_DOG_SIT, ox - 50, GY, false); put(SP_CAT_SIT, ox + 40, GY, true); }
+  else {  // kitty in the dragon head, doggy with a red envelope
+    put(SP_CAT_WALK, ox + 44, GY, true);
+    if (CH) dragon(KB.x + KB.w - 14, KB.y + 18, -1);
+    put(SP_DOG_ARMUP, ox - 48, GY, false); hand(true, &x, &y);
+    if (CH) { MD = 1; B2(x, y); rl(Q_LNY + 11, 3, 0, 0); E2(); }  // a red envelope
+  }
+}
+
 // ---------------------------------------------------------------- toys
 static void bubble_ring(int x, int y, int r) { circle(x, y, r, WH); g_px(x - r / 2, y - r / 2, C_PURP); }
 static void bubbles(int x, int y, int dir) {
@@ -1304,7 +1640,8 @@ static void a_toy(void) {
 
 // ---------------------------------------------------------------- sky easter eggs (behind the pair, 1x scenery)
 static void easter_eggs_back(void) {
-  if (PL->scene != SC_GARDEN || PL->act == ACT_FIREWORKS || PL->act == ACT_JULY4 || PL->act == ACT_CANADA || PL->act == ACT_MOONROOF) return;
+  if (PL->scene != SC_GARDEN || PL->act == ACT_FIREWORKS || PL->act == ACT_JULY4 || PL->act == ACT_CANADA || PL->act == ACT_MOONROOF ||
+      PL->act == ACT_VALBORG || PL->act == ACT_KRAFTSKIVA || PL->act == ACT_LUNAR) return;
   if (PL->phase == PH_NIGHT) {
     int e = rnd16(WO->minute_of_day / 30 + WO->mday * 11 + 600);
     if (e < 13107) {  // shooting star (the telescope has its own)
@@ -1446,6 +1783,15 @@ static void act_run(const Plan *p) {
     case ACT_PARTY: a_party(false); break;
     case ACT_ANNIV: a_party(true); break;
     case ACT_TOY: a_toy(); break;
+    case ACT_VALBORG: a_valborg(); break;
+    case ACT_SE_DAY: a_flags(3); break;
+    case ACT_MIDSOMMAR: a_midsommar(); break;
+    case ACT_KRAFTSKIVA: a_kraftskiva(); break;
+    case ACT_KANELBULLE: a_kanelbulle(); break;
+    case ACT_LUCIA: a_lucia(); break;
+    case ACT_SEMLA: a_semla(); break;
+    case ACT_PATRICK: a_patrick(); break;
+    case ACT_LUNAR: a_lunar(); break;
     default: a_ball(); break;
   }
 }

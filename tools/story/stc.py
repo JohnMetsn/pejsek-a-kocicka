@@ -679,7 +679,7 @@ def main():
         v = 0
         for part in x.split('|'):
             part = part.strip()
-            if part == 'NEW' or part.startswith('HOL_'): continue  # catalogue markers, not flag bits
+            if part in ('NEW', '0', '') or part.startswith('HOL_'): continue  # catalogue markers / zero, not flag bits
             v |= CONST[part]
         return v
     def marks(flags):

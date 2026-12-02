@@ -566,7 +566,7 @@ static void scene_garden(int W, int H, const World *w, const Plan *p, SceneInfo 
   R(lx0, ly, 2, hb - ly, BRN); R(lx0 - 2, ly, 6, 1, MAR);
   int sw = rd(sinm(ang_t(s_t, 2000), 1000));
   for (int x = lx0; x <= lx1; x++) P(x, ly + rd(sinm((x - lx0) * 32768 / (lx1 - lx0), 4000)), K);
-  if (p->act != ACT_HANGING) {
+  if (p->act != ACT_HANGING && p->act < ACT_VALBORG) {  // 1.1 holidays: the laundry is in, the line is free for the party
     static const struct { int16_t f; uint8_t w, h; uint8_t col; } IT[5] = {
       {150, 7, 9, HX(0xFF0000)}, {320, 6, 7, HX(0x0055FF)}, {480, 6, 10, HX(0xFFAA00)}, {660, 5, 9, HX(0xFFFFFF)}, {820, 5, 6, HX(0x00AA00)}};
     bool wet = p->rain || p->snowing || p->phase == PH_NIGHT || w->wx == WX_RAIN || w->wx == WX_STORM || w->wx == WX_SNOW;
@@ -1023,6 +1023,16 @@ static void scene_home(int W, int H, const World *w, const Plan *p, SceneInfo *s
   B(dx + 3, ctr + 14, 13, F - ctr - 16, MAR); B(dx + 20, ctr + 14, 13, F - ctr - 16, MAR);
   for (int k = 0; k < 2; k++) { int ox = dx + 9 + k * 17, oy = ctr + 14 + (F - ctr - 16) / 2; P(ox, oy - 2, PCH); P(ox - 2, oy, PCH); P(ox + 2, oy, PCH); P(ox, oy + 2, PCH); P(ox, oy, RED); }
   R(dx + 15, ctr + 26, 2, 2, PCH); R(dx + 19, ctr + 26, 2, 2, PCH);
+  {  // a Swedish Dala horse (dalahast) on the dresser: red, outlined, folk-painted saddle and harness
+    static const uint16_t DH[11] = {0x008, 0x01C, 0x01E, 0x01F, 0x7FC, 0xFFC, 0xFF8, 0x7F8, 0x738, 0x738, 0x738};
+    int hx = dx + 4, hy = dt - 12;
+    for (int pass = 0; pass < 5; pass++) {
+      static const int8_t O[5][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {0, 0}};
+      for (int j = 0; j < 11; j++) for (int i = 0; i < 12; i++) if (DH[j] & (0x800 >> i)) P(hx + i + O[pass][0], hy + j + O[pass][1], pass < 4 ? K : RED);
+    }
+    P(hx + 9, hy + 2, K); R(hx + 3, hy + 4, 4, 1, GRN); P(hx + 4, hy + 5, YEL); P(hx + 5, hy + 6, WH); P(hx + 6, hy + 5, MBLU); P(hx + 3, hy + 6, WH);
+    R(hx + 8, hy + 3, 1, 2, YEL); P(hx + 7, hy + 1, MBLU);
+  }
   int lx = dx + 24, lt = dt - 14;  // oil lamp
   R(lx, dt - 3, 9, 3, PCH); R(lx + 2, dt - 7, 5, 4, eve ? YEL : RED);
   R(lx + 3, lt, 3, 7, eve ? YEL : LGRY); g_box(lx + 2, lt, 5, 8, 0);
