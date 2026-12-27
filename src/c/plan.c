@@ -38,7 +38,7 @@ Holiday holiday_for(int y, int m, int d) {
   if (m == 1 && d == 25) return HOL_RUR;
   if (m == 11 && dow_of(y, m, d) == 4 && d >= 22 && d <= 28) return HOL_THANKS;  // US: 4th Thursday
   if (m == 10 && dow_of(y, m, d) == 1 && d >= 8 && d <= 14) return HOL_THANKS;   // Canada: 2nd Monday
-  // 1.1: Swedish days (always on), St Patrick's Day, Lunar New Year
+  // 1.1: Swedish days, St Patrick's Day, Lunar New Year
   {  // Semmeldagen: Shrove Tuesday, 47 days before Easter Sunday
     int doy_e = em == 3 ? 59 + ed : 90 + ed, leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
     int doy = (m == 1 ? d : m == 2 ? 31 + d : m == 3 ? 59 + leap + d : 0), se = doy_e + leap - 47;

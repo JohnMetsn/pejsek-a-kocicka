@@ -1,7 +1,7 @@
 // Doggy & Kitty PKJS: weather (Pebble weather plugin), music playing (Android music plugin),
 // settings page messages and the wear-time report for the settings page.
 var COND = ['sun', 'partly_cloudy', 'cloudy', 'light_rain', 'heavy_rain', 'light_snow', 'heavy_snow', 'rain_and_snow', 'unknown'];
-var DEFAULTS = { trigger: 3, anim: 6, bubbles: 1, hol: 7, units: 0, clock: 0, quiet: 1, location: '' };
+var DEFAULTS = { trigger: 3, anim: 6, bubbles: 1, hol: 15, units: 0, clock: 0, quiet: 1, location: '' };
 var STORE = 'doggykitty.settings';
 var wornHours = 0;
 var lastMusic = -1, latest = null, pending = null, weatherSub = null, musicSub = null, prefSub = null;
@@ -11,10 +11,10 @@ function log(m) { console.log('[DoggyKitty] ' + m); }
 function settings() {
   var s = {}, k;
   for (k in DEFAULTS) s[k] = DEFAULTS[k];
-  try { var saved = JSON.parse(localStorage.getItem(STORE) || '{}'); for (k in saved) if (k in DEFAULTS) s[k] = saved[k]; } catch (e) {}
+  try { var saved = JSON.parse(localStorage.getItem(STORE) || '{}'); for (k in saved) if (k in DEFAULTS) s[k] = saved[k]; if (saved.hol !== undefined && !saved.v) s.hol |= 8; } catch (e) {}  // before 1.2 the Swedish days were always on
   return s;
 }
-function saveSettings(s) { localStorage.setItem(STORE, JSON.stringify(s)); }
+function saveSettings(s) { s.v = 2; localStorage.setItem(STORE, JSON.stringify(s)); }
 function settingsMessage(s) {
   return { S_TRIGGER: s.trigger, S_ANIM: s.anim, S_BUBBLES: s.bubbles, S_HOL: s.hol, S_UNITS: s.units, S_CLOCK: s.clock, S_QUIET: s.quiet };
 }

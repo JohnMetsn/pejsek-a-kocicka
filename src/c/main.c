@@ -12,12 +12,13 @@ typedef struct {
   uint8_t trigger;   // bit0 look (wrist up), bit1 tap, bit2 backlight
   uint8_t anim_s;    // animation length in seconds
   uint8_t bubbles;   // speech bubbles on a look
-  uint8_t hol;       // holiday sets: bit0 Czech, bit1 US, bit2 Canada
+  uint8_t hol;       // holiday sets: bit0 Czech, bit1 US, bit2 Canada, bit3 Sweden
   uint8_t units;     // 0 = like the phone, 1 = Celsius, 2 = Fahrenheit
   uint8_t quiet_anim; // 1 = keep animating during Quiet Time; 0 (default) = pause (this byte was the showcase tour, always 0)
   uint8_t clock;     // 0 = like the watch, 1 = 24 h, 2 = 12 h
-  uint8_t unused2;   // was fps; the animation runs at FPS
+  uint8_t ver;       // SET_VER; it was fps (10) before 1.2, when the Swedish days had no switch
 } Settings;
+#define SET_VER 12
 
 enum { PK_FORMAT = 1, PK_SETTINGS = 2, PK_WORN = 3, PK_WEATHER = 4, PK_GLANCE = 5, PK_SEEN = 6, PK_PACK = 7 };
 #define PACK_ID 11  // bump with every story pack: 11 = 1.1 (the first run of a new pack restarts its 14 priority days)
@@ -39,7 +40,7 @@ static int16_t s_celebrate = -1;
 static int32_t s_pack_day;     // day number (time/86400) this pack first ran
 static int32_t s_pack_glance;  // glances since this pack first ran
 
-static void settings_default(void) { s_set = (Settings){3, 6, 1, 7, 0, 0, 0, 10}; }
+static void settings_default(void) { s_set = (Settings){3, 6, 1, 15, 0, 0, 0, SET_VER}; }
 static void save_all(void) {
   persist_write_int(PK_FORMAT, FORMAT_VERSION);
   persist_write_data(PK_SETTINGS, &s_set, sizeof s_set);
@@ -54,6 +55,7 @@ static void load_all(void) {
   memset(&s_wx, 0, sizeof s_wx);
   if (persist_read_int(PK_FORMAT) != FORMAT_VERSION) return;
   if (persist_exists(PK_SETTINGS)) persist_read_data(PK_SETTINGS, &s_set, sizeof s_set);
+  if (s_set.ver != SET_VER) { s_set.hol |= 8; s_set.ver = SET_VER; }
   if (persist_exists(PK_WORN)) s_worn_s = (uint32_t)persist_read_int(PK_WORN);
   if (persist_exists(PK_WEATHER)) persist_read_data(PK_WEATHER, &s_wx, sizeof s_wx);
   if (persist_exists(PK_GLANCE)) s_glance = (uint16_t)persist_read_int(PK_GLANCE);
@@ -128,16 +130,17 @@ static bool s_anim;
 static int32_t s_anim_base;      // t_ms at the still frame where the animation started
 static uint64_t s_anim_start;    // wall ms
 static bool s_anim_look;
+static bool s_by_raise;          // began with a wrist raise, so it ends when the arm comes down
 static AppTimer *s_timer;
 static uint32_t s_frames, s_render_ms;
 static time_t s_last_trigger;
 
 static uint64_t now_ms(void) {
-  static uint64_t last;
+  static uint64_t last, skew;  // the wall clock can step back; an animation must not wait until it catches up
   time_t s; uint16_t ms;
   time_ms(&s, &ms);
-  uint64_t v = (uint64_t)s * 1000 + ms;
-  if (v < last) return last;
+  uint64_t v = (uint64_t)s * 1000 + ms + skew;
+  if (v < last) { skew += last - v; v = last; }
   last = v;
   return v;
 }
@@ -177,9 +180,10 @@ static void build_world(World *w) {
   w->worn_hours = (int)(s_worn_s / 3600);
   w->unlocked = toys_unlocked(w->worn_hours);
   Holiday h = holiday_for(w->year, w->mon, w->mday);
-  bool cz = s_set.hol & 1, us = s_set.hol & 2, ca = s_set.hol & 4;
+  bool cz = s_set.hol & 1, us = s_set.hol & 2, ca = s_set.hol & 4, se = s_set.hol & 8;
   if ((h == HOL_EASTER || h == HOL_OCT28 || h == HOL_MIKULAS || h == HOL_RUR) && !cz) h = HOL_NONE;
   if ((h == HOL_VALENTINE || h == HOL_JULY4 || h == HOL_HALLOWEEN) && !us) h = HOL_NONE;
+  if (h >= HOL_VALBORG && h <= HOL_SEMLA && !se) h = HOL_NONE;
   if (h == HOL_CANADA && !ca) h = HOL_NONE;
   if (h == HOL_THANKS && ((w->mon == 11 && !us) || (w->mon == 10 && !ca))) h = HOL_NONE;
   w->holiday = h;
@@ -280,6 +284,7 @@ static void start_animation(bool look, bool tap) {
   // count the pack's story glances (not toy unwraps), so its first story really is the first one seen
   if (s_celebrate < 0 && s_pack_glance < 30000) s_pack_glance++;
   s_anim = true;
+  s_by_raise = false;
   s_anim_look = look;
   (void)tap;
   s_anim_base = still_t();
@@ -289,9 +294,10 @@ static void start_animation(bool look, bool tap) {
 }
 
 // ------------------------------------------------------------------ triggers
+static bool asleep(void);
 static void tap_handler(AccelAxisType axis, int32_t dir) {
   (void)axis; (void)dir;
-  if (s_set.trigger & 2) start_animation(false, true);
+  if ((s_set.trigger & 2) && !asleep()) start_animation(false, true);
 }
 static void backlight_handler(bool on) {
   if (on && (s_set.trigger & 4)) start_animation(true, false);
@@ -316,10 +322,22 @@ static bool asleep(void) {
 // side) to facing up, tilted towards you, and holds still for a moment. A watch lying face up on a
 // desk or wobbling while you type never faced away first, so it no longer replays stories (each false
 // start would also use up a story and a line from the no-repeat windows). Thresholds in milli-g.
+// The arm came down: nobody is looking, so stop drawing. A toy not fully unwrapped waits for the next look.
+#define LOW_SAMPLES 8  // 0.8 s with the screen upright or turned away
+static void stop_early(void) {
+  s_anim = false;
+  s_celebrate = -1;
+  if (s_timer) { app_timer_cancel(s_timer); s_timer = NULL; }
+  APP_LOG(APP_LOG_LEVEL_INFO, "arm lowered");
+  layer_mark_dirty(s_canvas);
+}
 static void accel_handler(AccelData *d, uint32_t n) {
+  static int low;
   for (uint32_t i = 0; i < n; i++) {
     if (d[i].did_vibrate) continue;
     int x = d[i].x, z = d[i].z;
+    low = z > -250 ? low + 1 : 0;
+    if (low == LOW_SAMPLES && s_anim && s_by_raise) stop_early();
     if (z > -400) s_down_ago = 0;
     else if (s_down_ago < 99) s_down_ago++;
     // facing up and held steady: a swinging arm (walking) passes through "facing" only with big jolts
@@ -339,7 +357,7 @@ static void accel_handler(AccelData *d, uint32_t n) {
       bool raised = s_look_ysum / 3 < GLANCE_MAX_Y;
       (void)RAISE_SAMPLES;
       time_t now = time(NULL);
-      if (raised && now - s_last_trigger >= 3 && !asleep()) { s_last_trigger = now; start_animation(true, false); }
+      if (raised && now - s_last_trigger >= 3 && !asleep()) { s_last_trigger = now; start_animation(true, false); s_by_raise = s_anim; }
     }
   }
 }

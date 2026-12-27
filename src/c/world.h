@@ -35,7 +35,7 @@ typedef enum { SC_GARDEN, SC_BEACH, SC_WINTER, SC_FOREST, SC_HOME } SceneId;
 typedef enum {
   HOL_NONE, HOL_EASTER, HOL_OCT28, HOL_MIKULAS, HOL_XMAS, HOL_NYE, HOL_VALENTINE, HOL_JULY4,
   HOL_CANADA, HOL_HALLOWEEN, HOL_THANKS, HOL_RUR,
-  // 1.1 (always on): Swedish days, St Patrick's Day, Lunar New Year
+  // 1.1: Swedish days, St Patrick's Day, Lunar New Year
   HOL_VALBORG, HOL_SE_DAY, HOL_MIDSOMMAR, HOL_KRAFTSKIVA, HOL_KANELBULLE, HOL_LUCIA, HOL_SEMLA,
   HOL_PATRICK, HOL_LUNAR, HOL_COUNT
 } Holiday;

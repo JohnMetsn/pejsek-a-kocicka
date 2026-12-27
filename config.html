@@ -35,6 +35,7 @@ select{width:100%;font:inherit;padding:10px;border:2px solid var(--line);border-
 .btn{display:block;width:100%;font:inherit;font-weight:700;font-size:16px;padding:13px;border-radius:12px;border:2px solid var(--line);cursor:pointer;margin-top:10px}
 .primary{background:var(--red);color:#fff}
 .quiet{background:#fff;color:var(--ink)}
+.tip{text-align:center;text-decoration:none}
 .confirm{display:none;margin-top:8px;padding:12px;border:2px dashed var(--red);border-radius:12px}
 .confirm.on{display:block}
 .saved{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
@@ -74,8 +75,9 @@ footer{margin-top:26px;font-size:12px;color:var(--ink2);text-align:center}
       <div class="row"><label for="h_cz">Czech<small>Easter with pomlázka, 28 October, St Nicholas, R.U.R. day</small></label><input type="checkbox" id="h_cz"></div>
       <div class="row"><label for="h_us">American<small>Valentine’s, 4th of July, Halloween, Thanksgiving</small></label><input type="checkbox" id="h_us"></div>
       <div class="row"><label for="h_ca">Canadian<small>Canada Day, Canadian Thanksgiving</small></label><input type="checkbox" id="h_ca"></div>
+      <div class="row"><label for="h_se">Swedish<small>Semmeldagen, Valborg, National Day, Midsommar, Kräftskiva, Kanelbullens dag, Lucia</small></label><input type="checkbox" id="h_se"></div>
     </div>
-    <p class="sub">Always on: Christmas, New Year’s Eve, the Swedish days (Valborg, National Day, Midsommar, Kräftskiva, Kanelbullens dag, Lucia, Semmeldagen), St Patrick’s Day and Lunar New Year.</p>
+    <p class="sub">Always on: Christmas, New Year’s Eve, St Patrick’s Day and Lunar New Year.</p>
   </section>
 
   <section>
@@ -112,6 +114,13 @@ footer{margin-top:26px;font-size:12px;color:var(--ink2);text-align:center}
       <button class="btn primary" id="resetYes" type="button">Yes, start over</button></div>
   </section>
 
+  <section>
+    <h2>Support</h2>
+    <p class="sub">Doggy &amp; Kitty are a free, open-source hobby project. If you enjoy them, you can buy me a coffee.</p>
+    <a class="btn quiet tip" id="coffee" href="https://ko-fi.com/U1O02AUNZB" rel="noopener">Buy me a coffee</a>
+  <a class="btn quiet tip" id="source" href="https://github.com/JohnMetsn/pejsek-a-kocicka" rel="noopener">Source code on GitHub</a>
+  </section>
+
   <footer>Characters after Josef Čapek, <i>Povídání o pejskovi a kočičce</i> (1929).</footer>
 </div></div>
 <div class="saved" id="saved" role="status">Saved</div>
@@ -132,11 +141,13 @@ function toys(w){var got=TOYS.filter(function(t){return w>=t[1];}),next=TOYS.fil
 function render(r){S=r.settings;
   bit('t_look','trigger',1);bit('t_tap','trigger',2);bit('t_light','trigger',4);
   seg('anim',[[4,'Short'],[6,'Normal'],[9,'Long']],'anim');flag('bubbles','bubbles');
-  bit('h_cz','hol',1);bit('h_us','hol',2);bit('h_ca','hol',4);
+  bit('h_cz','hol',1);bit('h_us','hol',2);bit('h_ca','hol',4);bit('h_se','hol',8);
   seg('units',[[0,'Like my phone'],[1,'°C'],[2,'°F']],'units');seg('clock',[[0,'Like my watch'],[1,'24 h'],[2,'12 h']],'clock');
   var sel=$('loc');sel.innerHTML='';var o0=document.createElement('option');o0.value='';o0.textContent='My first place';sel.appendChild(o0);
   (r.locations||[]).forEach(function(p){var o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.appendChild(o);});sel.value=S.location||'';sel.onchange=function(){S.location=sel.value;save();};
   flag('quiet','quiet');toys(r.wornHours||0);}
+// Settings pages open no outside links by themselves; the Pebble app opens these in the browser after asking.
+$('coffee').onclick=$('source').onclick=function(e){if(window.Pebble&&Pebble.openUrl){e.preventDefault();Pebble.openUrl(this.href).catch(function(){});}};
 $('preview').onclick=function(){Pebble.sendMessage('pkjs',{type:'preview'});};
 $('reset').onclick=function(){$('confirm').classList.toggle('on');};
 $('resetYes').onclick=function(){Pebble.sendMessage('pkjs',{type:'reset'}).then(function(){$('confirm').classList.remove('on');toys(0);flash();});};

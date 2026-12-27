@@ -67,6 +67,10 @@ buy me a coffee: ko-fi.com/U1O02AUNZB
 Characters after Josef Čapek, *Povídání o pejskovi a kočičce* (1929, public domain). Not affiliated
 with Česká televize or any film adaptation.
 
+## Release notes (1.2.0)
+
+Swedish holidays now have their own switch in the settings (still on by default). Easier on the battery: a story stops when you lower your arm, and a wrist flick does nothing while you sleep. Settings: links to buy me a coffee and to the source code.
+
 ## Release notes (1.1.0)
 
 Tack! 42 new stories (110 in all), with priority for two weeks. A Swedish pack: fika, a moose, a Dala horse, northern lights. Nine new holidays with their own scenes and a name ribbon: Midsommar, Lucia, Kanelbullens dag, Kräftskiva, Valborg, Swedish National Day, Semmeldagen, St Patrick's Day, Lunar New Year. More variety: a shuffled story order. Steadier raise-to-look, no stories during sleep. And a letter from Sweden for Victoria.

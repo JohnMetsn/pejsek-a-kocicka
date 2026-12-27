@@ -52,7 +52,7 @@ It's a hobby project, so it's open source: take it apart, change it, make your o
     a robot visits;
   - American: Valentine's Day, 4th of July, Halloween, Thanksgiving;
   - Canadian: Canada Day and Canadian Thanksgiving;
-  - Swedish (1.1, always on): Valborg, National Day, Midsommar, Kräftskiva, Kanelbullens dag, Lucia,
+  - Swedish (since 1.1): Valborg, National Day, Midsommar, Kräftskiva, Kanelbullens dag, Lucia,
     Semmeldagen;
   - plus St Patrick's Day, Lunar New Year, Christmas and New Year's Eve;
   - a ribbon under the clock names the day.
@@ -72,7 +72,7 @@ It's a hobby project, so it's open source: take it apart, change it, make your o
 
 ## Battery
 
-The face redraws once a minute. A story plays for about 6 seconds at 10 fps only when you look.
+The face redraws once a minute. A story plays for about 6 seconds at 10 fps only when you look, and stops when you lower your arm.
 Raise-to-look reads the accelerometer in batches of 10 at 10 Hz, as the SDK's battery guide
 recommends. It pauses completely during Quiet Time (you can turn that off in settings).
 
@@ -84,7 +84,7 @@ All in English, in the Pebble app:
 - what wakes them: raising your wrist, a flick, or the backlight;
 - how long they play;
 - speech bubbles;
-- which holidays they celebrate (Czech, US, Canadian);
+- which holidays they celebrate (Czech, US, Canadian, Swedish);
 - °C/°F and 12/24 h (or follow the phone and watch);
 - the weather place;
 - rest during Quiet Time;
