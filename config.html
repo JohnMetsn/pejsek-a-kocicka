@@ -13,6 +13,7 @@ h1 span{color:var(--red)}
 section{margin-top:22px}
 h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px;color:var(--red)}
 .card{border:2px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.row[hidden]{display:none}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--soft)}
 .row:first-child{border-top:0}
 .row label{flex:1;min-width:0}
@@ -51,6 +52,7 @@ footer{margin-top:26px;font-size:12px;color:var(--ink2);text-align:center}
     <h2>Wake them up when you…</h2>
     <div class="card">
       <div class="row"><label for="t_look">Raise your wrist<small>Recommended. They wave and talk to you.</small></label><input type="checkbox" id="t_look"></div>
+      <div class="row" id="lampbox"><label for="lamp">Light up when you look<small>The light comes on with them, if it is dark enough. Not in Quiet Time or while you sleep. Uses a little more battery.</small></label><input type="checkbox" id="lamp"></div>
       <div class="row"><label for="t_tap">Flick your wrist<small>A quick tap or flick also wakes them up.</small></label><input type="checkbox" id="t_tap"></div>
       <div class="row"><label for="t_light">Light up the screen</label><input type="checkbox" id="t_light"></div>
       <div class="row"><label for="quiet">Rest during Quiet Time<small>No animations while Quiet Time is on, to save battery while you sleep.</small></label><input type="checkbox" id="quiet"></div>
@@ -139,7 +141,7 @@ function toys(w){var got=TOYS.filter(function(t){return w>=t[1];}),next=TOYS.fil
   $('toytext').textContent='Worn for '+when(Math.max(w,0)).replace(/^0 hours$/,'less than an hour')+'. '+got.length+' of '+TOYS.length+' found.'+(next?' Next: '+next[0]+' after '+when(next[1])+' of wear.':' Everything found!');
   var l=$('toylist');l.innerHTML='';TOYS.forEach(function(t){var s=document.createElement('span');s.className='toy'+(w>=t[1]?' got':t===next?' next':'');s.textContent=w>=t[1]||t===next?t[0]:'?';l.appendChild(s);});}
 function render(r){S=r.settings;
-  bit('t_look','trigger',1);bit('t_tap','trigger',2);bit('t_light','trigger',4);
+  bit('t_look','trigger',1);flag('lamp','lamp');$('lampbox').hidden=!(S.trigger&1);$('t_look').addEventListener('change',function(){$('lampbox').hidden=!this.checked;});bit('t_tap','trigger',2);bit('t_light','trigger',4);
   seg('anim',[[4,'Short'],[6,'Normal'],[9,'Long']],'anim');flag('bubbles','bubbles');
   bit('h_cz','hol',1);bit('h_us','hol',2);bit('h_ca','hol',4);bit('h_se','hol',8);
   seg('units',[[0,'Like my phone'],[1,'°C'],[2,'°F']],'units');seg('clock',[[0,'Like my watch'],[1,'24 h'],[2,'12 h']],'clock');

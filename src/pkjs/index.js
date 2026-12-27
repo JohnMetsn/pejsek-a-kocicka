@@ -1,7 +1,7 @@
 // Doggy & Kitty PKJS: weather (Pebble weather plugin), music playing (Android music plugin),
 // settings page messages and the wear-time report for the settings page.
 var COND = ['sun', 'partly_cloudy', 'cloudy', 'light_rain', 'heavy_rain', 'light_snow', 'heavy_snow', 'rain_and_snow', 'unknown'];
-var DEFAULTS = { trigger: 3, anim: 6, bubbles: 1, hol: 15, units: 0, clock: 0, quiet: 1, location: '' };
+var DEFAULTS = { trigger: 3, anim: 6, bubbles: 1, hol: 15, units: 0, clock: 0, quiet: 1, lamp: 1, location: '' };
 var STORE = 'doggykitty.settings';
 var wornHours = 0;
 var lastMusic = -1, latest = null, pending = null, weatherSub = null, musicSub = null, prefSub = null;
@@ -16,7 +16,7 @@ function settings() {
 }
 function saveSettings(s) { s.v = 2; localStorage.setItem(STORE, JSON.stringify(s)); }
 function settingsMessage(s) {
-  return { S_TRIGGER: s.trigger, S_ANIM: s.anim, S_BUBBLES: s.bubbles, S_HOL: s.hol, S_UNITS: s.units, S_CLOCK: s.clock, S_QUIET: s.quiet };
+  return { S_TRIGGER: s.trigger, S_ANIM: s.anim, S_BUBBLES: s.bubbles, S_HOL: s.hol, S_UNITS: s.units, S_CLOCK: s.clock, S_QUIET: s.quiet, S_LAMP: s.lamp };
 }
 // one AppMessage in flight at a time; a newer message with the same label replaces a queued one
 var queue = [], busy = false;

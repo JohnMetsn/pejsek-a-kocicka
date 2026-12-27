@@ -2,6 +2,8 @@
 // Core: gathers every input, persists wear time and settings, triggers short animations when the
 // wearer looks (wrist up), taps or lights the screen, and draws the scene straight into the frame buffer.
 #include <pebble.h>
+#define LOOK_BATCH 5
+#include "look_watch.h"
 #include "world.h"
 
 bool g_clock_24h = true;
@@ -17,6 +19,7 @@ typedef struct {
   uint8_t quiet_anim; // 1 = keep animating during Quiet Time; 0 (default) = pause (this byte was the showcase tour, always 0)
   uint8_t clock;     // 0 = like the watch, 1 = 24 h, 2 = 12 h
   uint8_t ver;       // SET_VER; it was fps (10) before 1.2, when the Swedish days had no switch
+  uint8_t no_lamp;   // do not turn the light on at a look; last, so settings saved before 1.3 load with the light on
 } Settings;
 #define SET_VER 12
 
@@ -40,7 +43,7 @@ static int16_t s_celebrate = -1;
 static int32_t s_pack_day;     // day number (time/86400) this pack first ran
 static int32_t s_pack_glance;  // glances since this pack first ran
 
-static void settings_default(void) { s_set = (Settings){3, 6, 1, 15, 0, 0, 0, SET_VER}; }
+static void settings_default(void) { s_set = (Settings){3, 6, 1, 15, 0, 0, 0, SET_VER, 0}; }
 static void save_all(void) {
   persist_write_int(PK_FORMAT, FORMAT_VERSION);
   persist_write_data(PK_SETTINGS, &s_set, sizeof s_set);
@@ -302,15 +305,6 @@ static void tap_handler(AccelAxisType axis, int32_t dir) {
 static void backlight_handler(bool on) {
   if (on && (s_set.trigger & 4)) start_animation(true, false);
 }
-static int s_look_run;
-static bool s_look_armed = true;
-static int s_down_ago = 99;  // accel samples (10 Hz) since the screen last faced away from the eyes
-static int s_look_ysum;      // y over the first 3 facing samples
-#define RAISE_SAMPLES 20     // a glance: the screen faced away at most 2 s before it turned up
-// The forearm comes up when you look, so the watch tilts towards your face (y low). Lying on a desk
-// or on the keyboard it leans the other way. Measured on a Time 2 for Kasumi 1.0.4 (2026-12-01): ten
-// deliberate glances had y from -742 to +363; every false start while typing had y from +676 to +820.
-#define GLANCE_MAX_Y 600  // margin between glances (max +363) and typing (min +676)
 static bool asleep(void) {
 #if defined(PBL_HEALTH)
   return (health_service_peek_current_activities() & (HealthActivitySleep | HealthActivityRestfulSleep)) != 0;
@@ -318,12 +312,7 @@ static bool asleep(void) {
   return false;
 #endif
 }
-// Looking at the watch: the wrist is raised, so the screen turns from facing away (arm down, at your
-// side) to facing up, tilted towards you, and holds still for a moment. A watch lying face up on a
-// desk or wobbling while you type never faced away first, so it no longer replays stories (each false
-// start would also use up a story and a line from the no-repeat windows). Thresholds in milli-g.
 // The arm came down: nobody is looking, so stop drawing. A toy not fully unwrapped waits for the next look.
-#define LOW_SAMPLES 8  // 0.8 s with the screen upright or turned away
 static void stop_early(void) {
   s_anim = false;
   s_celebrate = -1;
@@ -331,38 +320,25 @@ static void stop_early(void) {
   APP_LOG(APP_LOG_LEVEL_INFO, "arm lowered");
   layer_mark_dirty(s_canvas);
 }
+// A wrist raised to look starts a story, a lowered arm stops it, see look.h. A watch lying on a desk or a typing hand does not
+// (each false start would also use up a story and a line from the no-repeat windows).
 static void accel_handler(AccelData *d, uint32_t n) {
-  static int low;
   for (uint32_t i = 0; i < n; i++) {
     if (d[i].did_vibrate) continue;
-    int x = d[i].x, z = d[i].z;
-    low = z > -250 ? low + 1 : 0;
-    if (low == LOW_SAMPLES && s_anim && s_by_raise) stop_early();
-    if (z > -400) s_down_ago = 0;
-    else if (s_down_ago < 99) s_down_ago++;
-    // facing up and held steady: a swinging arm (walking) passes through "facing" only with big jolts
-    static int px, pz;
-    bool steady = (x - px) * (x - px) + (z - pz) * (z - pz) < 180 * 180;
-    px = x; pz = z;
-    bool facing = z < -550 && x > -450 && x < 450;
-    if (!facing) { s_look_run = 0; s_look_armed = true; continue; }
-    if (!steady) { s_look_run = 0; continue; }
-    if (s_look_run < 3) s_look_ysum = (s_look_run ? s_look_ysum : 0) + d[i].y;
-    if (++s_look_run >= 4 && s_look_armed) {
-      s_look_armed = false;
-      // 1.0.1 also required the screen to have faced away within 2 s. That missed every glance that
-      // started with the watch already face up (arm on a desk, lap or keyboard), so the owner had to
-      // shake the wrist. The tilt alone separates glances from typing; a watch lying still on a desk
-      // stays "facing" and is not re-armed, so it does not replay either.
-      bool raised = s_look_ysum / 3 < GLANCE_MAX_Y;
-      (void)RAISE_SAMPLES;
-      time_t now = time(NULL);
-      if (raised && now - s_last_trigger >= 3 && !asleep()) { s_last_trigger = now; start_animation(true, false); s_by_raise = s_anim; }
-    }
+    LookEvent e = look_feed(d[i].x, d[i].y, d[i].z);
+    if (e == LOOK_ENDED && s_anim && s_by_raise) stop_early();
+    if (e != LOOK_STARTED || asleep()) continue;
+    if (!s_set.no_lamp) look_light();
+    time_t now = time(NULL);
+    if (s_anim || now - s_last_trigger < 3) continue;
+    s_last_trigger = now;
+    start_animation(true, false);
+    s_by_raise = s_anim;
   }
+  look_pace();
 }
-// Raise-to-look needs the accelerometer stream. Battery: 10 Hz in batches of 10 wakes the watch once a
-// second (the SDK's conserving-battery guide). The stream pauses only during Quiet Time (the wearer's
+// Raise-to-look needs the accelerometer stream. Battery: 10 Hz in batches of 5 wakes the watch twice
+// a second (see look.h; once a second showed the light too late). The stream pauses only during Quiet Time (the wearer's
 // choice, not the clock); a wrist flick is the system's low-power tap detection.
 static bool s_accel_on;
 static void update_accel(void) {
@@ -370,8 +346,7 @@ static void update_accel(void) {
   if (want == s_accel_on) return;
   s_accel_on = want;
   if (want) {
-    accel_data_service_subscribe(10, accel_handler);
-    accel_service_set_sampling_rate(ACCEL_SAMPLING_10HZ);
+    look_subscribe(accel_handler);
   } else {
     accel_data_service_unsubscribe();
   }
@@ -434,6 +409,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
     s_set.units = (uint8_t)tint(it, MESSAGE_KEY_S_UNITS, s_set.units);
     s_set.clock = (uint8_t)tint(it, MESSAGE_KEY_S_CLOCK, s_set.clock);
     s_set.quiet_anim = tint(it, MESSAGE_KEY_S_QUIET, 1) ? 0 : 1;  // S_QUIET = 1: pause during Quiet Time
+    s_set.no_lamp = tint(it, MESSAGE_KEY_S_LAMP, 1) == 0;
     subscribe_triggers();
     save_all();
   }

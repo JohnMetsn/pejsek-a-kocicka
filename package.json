@@ -1,7 +1,7 @@
 {
   "name": "pejsek-a-kocicka",
   "author": "John Metsn",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "keywords": [
     "pebble-app"
   ],
@@ -58,7 +58,8 @@
       "S_CLOCK",
       "S_RESET",
       "DEMO",
-      "S_QUIET"
+      "S_QUIET",
+      "S_LAMP"
     ],
     "resources": {
       "media": [

@@ -90,3 +90,9 @@ First release.
 
 The screenshots are rendered by the watchface's own drawing code (the host build of `src/c`, see
 `tools/store/make_assets.py`), in the raw Pebble palette and with no watch frame.
+
+## Light and look detector (2026-12-27)
+
+- 1.3.0: a look is now recognised by `src/c/look.h` (forearm tilt, measured with [Look Lab](https://github.com/JohnMetsn/look-to-light)), which also works at a desk and lying down.
+- New setting "Light up when you look", on by default, only while the face reacts to a raised wrist, so nobody who chose Shake or Off pays for it. Off in Quiet Time and during sleep.
+- Both emulators: the recorded desk look lights up, recorded typing does not. Battery on the wrist not measured.

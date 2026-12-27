@@ -73,15 +73,16 @@ It's a hobby project, so it's open source: take it apart, change it, make your o
 ## Battery
 
 The face redraws once a minute. A story plays for about 6 seconds at 10 fps only when you look, and stops when you lower your arm.
-Raise-to-look reads the accelerometer in batches of 10 at 10 Hz, as the SDK's battery guide
-recommends. It pauses completely during Quiet Time (you can turn that off in settings).
+Raise-to-look reads the accelerometer at 10 Hz in batches of 5, and one sample at a time only while the arm is rising. It pauses completely during Quiet Time (you can turn that off in settings).
 
-On my Time 2, a full day of glancing at it quite often used about 5 % of the battery.
+On my Time 2, a full day of glancing at it quite often used about 5 % of the battery. That was before version 1.3, which
+turns the light on when you look (you can switch it off) and reads the sensor more often.
 
 ## Settings
 
 All in English, in the Pebble app:
 - what wakes them: raising your wrist, a flick, or the backlight;
+- whether the light comes on when you look;
 - how long they play;
 - speech bubbles;
 - which holidays they celebrate (Czech, US, Canadian, Swedish);
