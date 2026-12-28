@@ -97,7 +97,7 @@ The screenshots are rendered by the watchface's own drawing code (the host build
 - New setting "Light up when you look", on by default, only while the face reacts to a raised wrist, so nobody who chose Shake or Off pays for it. Off in Quiet Time and during sleep.
 - Both emulators: the recorded desk look lights up, recorded typing does not. Battery on the wrist not measured.
 
-## 1.3.1 (prepared 2026-12-28, not published yet)
+## 1.3.1 (published 2026-12-28)
 
 ### Release notes
 
