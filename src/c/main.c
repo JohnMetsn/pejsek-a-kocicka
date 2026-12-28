@@ -211,13 +211,16 @@ static void build_world(World *w) {
 // ------------------------------------------------------------------ drawing
 static void next_frame(void *data) { (void)data; s_timer = NULL; layer_mark_dirty(s_canvas); }
 
+// Timeline Quick View covers the bottom: the world is drawn at full size but lifted (its sky slides behind the clock)
+// just until the friends' feet stand above the banner, so their faces stay clear of the clock, which stays put.
+static int s_lift;
+static int lift_now(void) {
+  int hidden = layer_get_bounds(s_canvas).size.h - layer_get_unobstructed_bounds(s_canvas).size.h, most = PBL_IF_ROUND_ELSE(64, 48);
+  return hidden < 0 ? 0 : hidden > most ? most : hidden;
+}
 static void update_proc(Layer *layer, GContext *ctx) {
-  GRect ub = layer_get_unobstructed_bounds(layer);
   GRect full = layer_get_bounds(layer);
-  // Timeline Quick View covers the bottom: the world is drawn at full size but lifted by the covered
-  // height (its sky slides behind the clock), so the characters stay visible; the clock stays put.
-  int W = full.size.w, H = full.size.h, lift = full.size.h - ub.size.h;
-  if (lift < 0) lift = 0;
+  int W = full.size.w, H = full.size.h, lift = s_lift = lift_now();
   bool round = PBL_IF_ROUND_ELSE(true, false);
   uint64_t t0 = now_ms();
   World w;
@@ -376,7 +379,8 @@ static void health_handler(HealthEventType e, void *ctx) {
   if (e == HealthEventSignificantUpdate || e == HealthEventSleepUpdate) { read_health(); layer_mark_dirty(s_canvas); }
 }
 #endif
-static void ub_did_change(void *ctx) { (void)ctx; layer_mark_dirty(s_canvas); }
+static void ub_did_change(void *ctx) { (void)ctx; if (lift_now() != s_lift) layer_mark_dirty(s_canvas); }
+static void ub_change(AnimationProgress p, void *ctx) { (void)p; ub_did_change(ctx); }
 
 // ------------------------------------------------------------------ phone
 static int32_t tint(DictionaryIterator *it, uint32_t key, int32_t def) {
@@ -454,7 +458,7 @@ static void init(void) {
 #if defined(PBL_HEALTH)
   health_service_events_subscribe(health_handler, NULL);
 #endif
-  unobstructed_area_service_subscribe((UnobstructedAreaHandlers){.did_change = ub_did_change}, NULL);
+  unobstructed_area_service_subscribe((UnobstructedAreaHandlers){.change = ub_change, .did_change = ub_did_change}, NULL);
   app_message_register_inbox_received(inbox);
   app_message_open(256, 64);
   app_timer_register(1500, say_hello, NULL);

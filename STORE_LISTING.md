@@ -96,3 +96,11 @@ The screenshots are rendered by the watchface's own drawing code (the host build
 - 1.3.0: a look is now recognised by `src/c/look.h` (forearm tilt, measured with [Look Lab](https://github.com/JohnMetsn/look-to-light)), which also works at a desk and lying down.
 - New setting "Light up when you look", on by default, only while the face reacts to a raised wrist, so nobody who chose Shake or Off pays for it. Off in Quiet Time and during sleep.
 - Both emulators: the recorded desk look lights up, recorded typing does not. Battery on the wrist not measured.
+
+## 1.3.1 (prepared 2026-12-28, not published yet)
+
+### Release notes
+
+```text
+When a timeline notice covers the bottom of the screen, the scene moves up so you can still see Doggy and Kitty.
+```
